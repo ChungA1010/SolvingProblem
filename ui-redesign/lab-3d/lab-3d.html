@@ -22,13 +22,13 @@
       <h1>학습 실험실</h1>
       <p>3D 연마 장비의 부품을 끌어 산화막을 연마합니다</p>
     </div>
+    <button type="button" class="btn" id="help-open">학습 가이드</button>
     <div class="top-actions">
       <div class="seg" id="speed" role="group" aria-label="시간 배속">
         <button type="button" data-speed="1" aria-pressed="false">1×</button><button type="button" data-speed="4" aria-pressed="true">4×</button><button type="button" data-speed="16" aria-pressed="false">16×</button>
       </div>
       <button type="button" class="btn" id="new-wafer">새 웨이퍼</button>
       <button type="button" class="btn" id="pad-change">패드 교체</button>
-      <button type="button" class="btn" id="help-open">조작법</button>
     </div>
   </header>
 
@@ -57,7 +57,7 @@
           <button type="button" class="link" id="log-open" hidden>계측 기록 <b class="num" id="log-count">0</b><span aria-hidden="true">›</span></button>
         </div>
 
-        <div class="guide" aria-live="polite"><span class="step" id="guide-step">1</span><p id="guide-text">불러오는 중입니다.</p><button type="button" id="guide-action" hidden></button></div>
+        <div class="guide" aria-live="polite"><span class="step" id="guide-step">1</span><p><span id="guide-text">불러오는 중입니다.</span><span class="guide-observation" id="guide-observation"></span></p><button type="button" id="guide-action" hidden></button></div>
         <button type="button" class="chip-btn" id="strip-open" hidden>공정 계기 <span aria-hidden="true">▴</span></button>
 
         <!-- Process instruments: come up from the bottom while a wafer is being polished. -->
@@ -117,7 +117,24 @@
   <div class="viz-tip" id="viz-tip" hidden></div>
 
   <dialog id="help" aria-labelledby="help-title">
-    <h2 id="help-title">조작법</h2>
+    <h2 id="help-title">CMP 학습 가이드</h2>
+    <section class="learning-goal" aria-labelledby="learning-goal-title">
+      <h3 id="learning-goal-title">실험 목표</h3>
+      <p id="learning-goal-text"></p>
+      <p>제거 속도(MRR)는 단위 시간당 깎이는 막 두께입니다. 목표 두께, 낮은 불균일도, 표면 결함을 함께 확인하세요.</p>
+    </section>
+    <section class="learning-tasks" aria-labelledby="learning-tasks-title">
+      <h3 id="learning-tasks-title">조건을 바꿔 관찰하기</h3>
+      <ol>
+        <li><b>압력·회전·슬러리</b> — 연마 중 한 조작씩 바꾸고 제거 속도, 패드 온도와 막 두께 추이를 관찰합니다.</li>
+        <li><b>구역 압력</b> — 계측 후 가운데와 가장자리 중 두껍게 남은 위치를 확인하고, 다음 연마에서 그 위치에 압력을 더 주어 불균일도 변화를 살펴봅니다.</li>
+        <li><b>패드 관리</b> — 연마 중 컨디셔너를 끄고 켜면서 제거 속도와 패드 거칠기를 확인합니다. 여러 장을 처리하면 패드 수명이 어떻게 바뀌는지도 관찰합니다.</li>
+        <li><b>세정</b> — 세정을 끝낸 경우와 일찍 중단한 경우의 잔류 입자·물기·판정을 비교합니다.</li>
+      </ol>
+      <p class="scope">가능한 한 다른 조건을 일정하게 유지하세요. 웨이퍼마다 초기 막 두께와 장비 상태가 달라 결과에도 영향을 줍니다. 계측 리포트의 평균 조건과 결과 풀이를 함께 확인하세요.</p>
+    </section>
+    <details class="learning-controls">
+    <summary>부품별 조작법</summary>
     <ul>
       <li><b>웨이퍼</b>: 끌어서 헤드 아래에 놓습니다. 연마 뒤에는 헤드를 끝까지 올리고 옆으로 끌어내 세정기에 놓고, 세정이 끝나면 계측기에 놓습니다.</li>
       <li><b>플래튼(패드)</b>: 원을 그리듯 끌어 돌립니다. 시계 반대 방향으로 끌면 빨라집니다.</li>
@@ -136,6 +153,7 @@
       <li><b>패드 교체(위쪽 단추)</b>: 웨이퍼를 헤드에서 내리고, 플래튼을 멈추고, 헤드를 올린 뒤에 누릅니다. 패드 수명이 얼마나 남았는지는 플래튼에 마우스를 올리면 나옵니다. 수명이 다하면 컨디셔너가 듣지 않습니다. 교체하는 동안 장비가 섭니다.</li>
       <li><b>로트</b>: 웨이퍼 다섯 장이 한 로트입니다. 계측 기록의 맨 위에 합격한 장수, 걸린 시간, 양품 처리량이 나옵니다. 연마하고 계측하지 않은 웨이퍼는 불합격으로 셉니다.</li>
     </ul>
+    </details>
     <label class="check"><input type="checkbox" id="coach-toggle"> 다음에 만질 부품에 끄는 방향 화살표 보이기</label>
     <p class="scope" id="scope-note"></p>
     <form method="dialog"><button class="btn primary" value="close">닫기</button></form>

@@ -20,7 +20,7 @@
     { id: 'photo', name: '포토', does: '감광막을 바르고 빛으로 무늬를 옮깁니다.', equipment: true },
     { id: 'etch', name: '식각', does: '감광막이 열린 자리의 산화막을 깎아 창을 냅니다.', equipment: true },
     { id: 'deposition', name: '증착·이온주입', does: '창으로 이온을 넣어 접합을 만들고, 창 안에 얇은 막을 입힙니다.', equipment: true },
-    { id: 'metal', name: '금속배선', does: '창을 금속으로 채우고 평탄하게 갈아 전기가 통하는 길을 만듭니다.', equipment: true },
+    { id: 'metal', name: '금속배선', does: '창을 금속으로 채우고 평탄하게 갈아 전기가 통하는 길을 만든 뒤 웨이퍼를 세정합니다.', equipment: true },
     { id: 'eds', name: 'EDS', does: '웨이퍼 위의 칩을 하나씩 전기로 검사해 양품을 가립니다.', equipment: true },
     { id: 'package', name: '패키징', does: '양품 칩을 잘라 리드프레임에 붙이고 금선을 이은 뒤 감쌉니다.', equipment: true },
   ];
@@ -161,7 +161,7 @@
       const chips = polish.chips.map((chip, i) => ({ ...chip, burnt: reach(DIES[i]).some(burntAt) }));
       w.metal = { thickness: t, over: polish.centre.over, dishing: polish.centre.dishing, planar: polish.cleared && polish.dishingMax <= M.dishing, chips, ...burnt };
       return { wafer: w, ok: !somewhere && even && Boolean(polish.ok),
-        text: `${plating} · 연마 뒤 ${polish.cleared ? `접시 파임 최대 ${nm(polish.dishingMax)}` : `구리가 가장 두꺼운 곳에 ${nm(polish.residue)} 남음`}${polish.scratches ? ` · 스크래치 ${polish.scratches}개` : ''}` };
+        text: `${plating} · 연마 뒤 ${polish.cleared ? `접시 파임 최대 ${nm(polish.dishingMax)}` : `구리가 가장 두꺼운 곳에 ${nm(polish.residue)} 남음`}${polish.scratches ? ` · 스크래치 ${polish.scratches}개` : ''}${typeof polish.cleanOk === 'boolean' ? ` · ${polish.cleanOk ? '세정 통과' : `세정 미달 (입자 ${polish.particles}개, ${polish.wet ? '젖음' : '마름'})`}` : ''}` };
     }
     /** What the standard polish leaves where the copper was plated `top` nm thick. */
     const left = top => { const over = Math.max(0, top - STANDARD.polish); return { over, dishing: over > 0 ? 0 : Math.min(depth, Math.max(0, depth - top) + (STANDARD.polish - top) * STANDARD.dishRate) }; };

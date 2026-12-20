@@ -309,6 +309,7 @@
     $('factors').style.setProperty('--base', `${100 / FACTOR_MAX}%`);
     $('eq-ref').textContent = fmt(C.rateRef);
     $('spec').replaceChildren(...[`${fmt(C.target)} ± ${fmt(C.targetTol)} nm`, `불균일도 ≤ ${fmt(C.wiwnuMax)}%`, '스크래치 없음', `입자 ≤ ${fmt(C.particlesMax)}개`].map(text => el('span', { text })), el('span', { id: 'lot-chip', class: 'lot-chip' }));
+    $('learning-goal-text').textContent = `산화막을 ${fmt(C.target)} ± ${fmt(C.targetTol)} nm로 남기고, 불균일도 ${fmt(C.wiwnuMax)}% 이하, 스크래치 없음, 입자 ${fmt(C.particlesMax)}개 이하의 마른 웨이퍼를 만듭니다.`;
     $('scope-note').textContent = `계산 근거: 제거 속도는 기준 ${fmt(C.rateRef)} nm/min에 압력, 속도, 슬러리, 패드, 온도, 접촉, 장비 상태 일곱 요인을 곱한 값입니다. ${SCOPE}`;
     onChart($('plot-trend'), timeTip); onChart($('plot-rate'), timeTip); onChart($('plot-temp'), timeTip); onChart($('plot-profile'), profileTip);
   }
@@ -350,6 +351,24 @@
     }
     if (s.gap < C.headTravel * 0.5) return c.head === 0 ? [5, '헤드가 올라가는 중입니다.'] : [5, '헤드를 끝까지 올리세요.', null, null, 'head', ['pull', 'up']];
     return [5, '헤드를 옆으로 끌어 웨이퍼를 꺼내 세정기에 놓으세요.', '세정기로 옮기기', () => onWafer('cleaner'), 'head', ['carry', 'cleaner']];
+  }
+  /** What to observe while following the operation guide. Keep this short enough for the 3D stage. */
+  function guideObservation(step, s) {
+    switch (step) {
+      case 1: return '초기 막 두께와 목표 두께를 확인하세요.';
+      case 2: return '회전은 상대 운동을 만들고 슬러리는 패드를 적십니다.';
+      case 3: return '압력에 따른 제거 속도와 패드 온도를 관찰하세요.';
+      case 4: return '막 두께, 제거 속도와 반경별 두께 변화를 관찰하세요.';
+      case 5:
+        if (s.cleaner.phase === 'scrub') return '솔질로 표면의 연마 입자가 줄어듭니다.';
+        if (s.cleaner.phase === 'rinse') return '순수로 남은 입자와 슬러리를 씻어냅니다.';
+        if (s.cleaner.phase === 'dry') return '건조로 표면 물기를 제거합니다.';
+        if (s.cleaner.phase === 'done') return '잔류 입자와 표면 건조 상태를 확인하세요.';
+        return '잔류 입자와 물기를 제거해야 합니다.';
+      case 6: return '49점의 두께로 평균과 불균일도를 계산합니다.';
+      case 7: return '리포트에서 품질 기준과 결과 원인을 확인하세요.';
+      default: return '';
+    }
   }
   let guideAction = null, focusGesture = null;
 
@@ -437,6 +456,8 @@
     else $('rate-value').textContent = fmt(s.polishing ? s.rate : 0);   // closed: the strip slides away with the rate as it is now, not as it was drawn last
     const [step, text, label, action, focus, gesture] = guide(s);
     $('guide-step').textContent = `${step} / 7`; $('guide-text').textContent = text; focusName = focus || null; focusGesture = gesture || null;
+    const observation = guideObservation(step, s);
+    if ($('guide-observation').textContent !== observation) $('guide-observation').textContent = observation;
     const button = $('guide-action'); button.hidden = !label; button.textContent = label || ''; guideAction = action || null;
     const alarms = Object.values(s.alarms).map(a => a.text);
     if (notice && now < noticeUntil) alarms.push(notice);
@@ -557,12 +578,25 @@
       ...(first.length ? [el('p', { class: 'sub', text: first.join(' · ') })] : []));
   }
   /** How long this wafer took, and what that makes per hour on one tool and on a line of several polishing modules. */
+  function productionLayout() {
+    return el('figure', { class: 'production-layout' },
+      el('figcaption', { text: `양산 CMP 장비 구성 예시 (연마 모듈 ${C.parallelModules}개)` }),
+      el('div', { class: 'production-node', text: '웨이퍼 로딩 · 이송' }),
+      el('div', { class: 'production-arrow', 'aria-hidden': 'true', text: '↓' }),
+      el('div', { class: 'production-modules', role: 'list', 'aria-label': '병렬 연마 모듈' },
+        ...Array.from({ length: C.parallelModules }, (_, i) => el('div', { role: 'listitem', text: `연마 모듈 ${i + 1}` }))),
+      el('div', { class: 'production-arrow', 'aria-hidden': 'true', text: '↓' }),
+      el('div', { class: 'production-node', text: '세정 · 헹굼 · 건조 → 계측' }),
+      el('p', { class: 'sub', text: '한 모듈에서 실험한 연마를 여러 모듈이 각각 수행합니다. 실제 장비는 제조사와 모델에 따라 구성이 다릅니다.' }));
+  }
+  const parallelAssumption = '각 연마 모듈이 같은 속도로 가동되고 이송·세정·계측에 병목이 없다고 가정한 예상치입니다.';
   function throughputSection(m) {
     const c = m.cycle, seconds = v => `${fmt(v)}초`;
     return el('section', { class: 'throughput' }, el('h4', {}, '처리량', el('span', { class: 'src simple', text: BASIS.simple })),
       el('p', { class: 'sub', text: '웨이퍼 한 장에 걸린 시간 = 연마 + 세정 + 이송' }),
       el('dl', { class: 'stats' }, ...pairs([['연마', seconds(c.polish)], ['세정', seconds(c.clean)], ['이송 (가정)', seconds(c.handling)], ['이 장비 한 대', `시간당 ${fmt(c.perHour, 1)}장`], [`양산 구성 (연마 모듈 ${C.parallelModules}대)`, `시간당 ${fmt(c.perHour * C.parallelModules)}장`]])),
-      el('p', { class: 'sub', text: `양산 장비는 연마 모듈 여러 대가 나란히 돌아 처리량이 그만큼 늘어납니다. 여기서는 ${C.parallelModules}대로 가정했습니다.${m.pass ? '' : ' 이 웨이퍼처럼 불합격한 웨이퍼는 양품에 들지 않습니다.'}` }));
+      el('p', { class: 'sub', text: `한 장 기준 예상 처리량은 합격 여부와 대기 시간을 고려하지 않습니다. ${parallelAssumption}${m.pass ? '' : ' 이 웨이퍼는 양품에 포함되지 않습니다.'}` }),
+      productionLayout());
   }
   /** A wafer that was polished or cleaned again after this measurement and passed on unmeasured: 'polish' or 'clean', as its lot counts it. Null while the measurement stands. */
   function redone(e) {
@@ -657,6 +691,7 @@
         el('p', { class: 'lot-key' }, el('span', { text: '● 이 웨이퍼에서 본 값' }), el('span', { text: '▮ 연마 전 모델의 예상 범위 (90%)' })))] : []),
       el('dl', { class: 'stats' }, ...pairs(rows)),
       el('p', { class: 'sub' }, '시간 = 웨이퍼마다 연마 + 세정 + 이송, 그리고 패드 교체와 웨이퍼 사이 컨디셔닝. 양품 처리량 = 합격한 장수 ÷ 시간.', el('span', { class: 'src simple', text: BASIS.simple })),
+      el('p', { class: 'sub', text: `양산 구성의 양품 처리량은 실험 로트의 양품 처리량에 모듈 수를 곱한 값입니다. ${parallelAssumption}` }),
       ...(lot.done ? [el('footer', {}, next)] : []));
   }
   /** The lot being run, the lots before it, and every measured wafer: the result against the work order and the conditions that led to it. */

@@ -76,6 +76,7 @@ main { flex: 1 1 auto; display: flex; flex-direction: column; width: 100%; paddi
 .stage[data-guide="narrow"] .guide button { margin-left: auto; }
 .guide .step { flex: none; font-size: 11px; font-weight: 700; background: var(--brand-soft); color: var(--brand); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
 .guide p { flex: 1; font-size: 13.5px; font-weight: 600; padding-right: 8px; }
+.guide-observation { display: block; margin-top: 2px; color: var(--muted); font-size: 11.5px; font-weight: 500; line-height: 1.35; }
 .guide button { flex: none; border: 0; border-radius: 999px; padding: 5px 12px; background: var(--brand); color: #fff; font-weight: 650; font-size: 12.5px; }
 .guide button:hover { filter: brightness(1.08); }
 .alarms { position: absolute; left: calc(50% - var(--inset-right) / 2); top: 14px; transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; }
@@ -246,6 +247,19 @@ dialog ul { padding-left: 18px; margin: 0 0 12px; display: grid; gap: 6px; }
 dialog .scope { color: var(--muted); font-size: 12.5px; margin-bottom: 14px; }
 dialog .check { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-weight: 600; cursor: pointer; }
 dialog .check input { width: 16px; height: 16px; accent-color: var(--brand); }
+#help h3 { font-size: 14px; margin-bottom: 6px; }
+.learning-goal { padding: 12px 14px; border-radius: var(--radius-control); background: var(--brand-soft); margin-bottom: 14px; }
+.learning-goal p + p { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.learning-tasks ol { padding-left: 20px; margin: 0 0 10px; display: grid; gap: 7px; }
+.learning-controls { border-block: 1px solid var(--line); padding: 10px 0; margin-bottom: 12px; }
+.learning-controls summary { font-weight: 650; cursor: pointer; }
+.learning-controls ul { margin: 10px 0 0; }
+.production-layout { display: grid; gap: 5px; padding: 10px; margin-top: 10px; border: 1px solid var(--line); border-radius: var(--radius-control); }
+.production-layout figcaption { font-size: 12px; font-weight: 650; color: var(--ink); }
+.production-node { padding: 5px 8px; text-align: center; font-size: 12px; color: var(--muted); background: var(--ground); border-radius: 6px; }
+.production-modules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.production-modules > div { border: 1px solid #bdd8ff; border-radius: 6px; padding: 7px 4px; background: var(--brand-soft); color: var(--brand); font-size: 12px; font-weight: 650; text-align: center; }
+.production-arrow { text-align: center; line-height: 1; color: var(--muted); }
 @media (max-width: 1100px) {
   .strip { grid-template-columns: minmax(0, 1.5fr) minmax(206px, 1fr) minmax(0, 1fr); } .tile.temp { display: none; } .tile.profile { padding-right: 34px; }
   .monitor { width: 214px; } #film { width: 52px; height: 52px; } .guide { max-width: calc(100% - 28px); }
