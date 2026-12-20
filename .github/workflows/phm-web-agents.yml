@@ -1,0 +1,247 @@
+name: PHM web issue agents
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Open web issue number with a written acceptance checklist
+        required: true
+        type: number
+
+permissions:
+  contents: read
+  issues: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: phm-web-issue-${{ inputs.issue }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/phm-web
+            ui-redesign
+      - name: Read the issue selected by the maintainer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ inputs.issue }}
+          CODEX_CONFIGURED: ${{ secrets.OPENAI_API_KEY != '' }}
+        run: |
+          if [[ "$CODEX_CONFIGURED" != true ]]; then
+            echo "::error::Configure the OPENAI_API_KEY repository secret before dispatching the Codex workflow."
+            exit 1
+          fi
+          [[ "$ISSUE" =~ ^[1-9][0-9]*$ ]]
+          mkdir -p "$RUNNER_TEMP/phm"
+          gh issue view "$ISSUE" --repo "$GITHUB_REPOSITORY" --json number,title,body,state,url > "$RUNNER_TEMP/phm/issue.json"
+          node .github/phm-web/harness.mjs prompt "$RUNNER_TEMP/phm" plan
+      - uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          permission-profile: ":read-only"
+          prompt-file: ${{ runner.temp }}/phm/plan.prompt.md
+          output-file: ${{ runner.temp }}/phm/plan.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: phm-plan
+          path: |
+            ${{ runner.temp }}/phm/issue.json
+            ${{ runner.temp }}/phm/plan.md
+          if-no-files-found: error
+          retention-days: 7
+
+  implement:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/phm-web
+            ui-redesign
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: phm-plan
+          path: ${{ runner.temp }}/phm
+      - name: Prepare the implementation handoff and preserve the trusted validator
+        run: |
+          node .github/phm-web/harness.mjs prompt "$RUNNER_TEMP/phm" implement
+          cp .github/phm-web/harness.mjs "$RUNNER_TEMP/phm-validator.mjs"
+      - uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          permission-profile: ":workspace"
+          prompt-file: ${{ runner.temp }}/phm/implement.prompt.md
+          output-file: ${{ runner.temp }}/phm/implementation.md
+      - name: Validate and export the candidate patch
+        run: node "$RUNNER_TEMP/phm-validator.mjs" capture "$RUNNER_TEMP/phm" "$GITHUB_SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: phm-candidate
+          path: |
+            ${{ runner.temp }}/phm/issue.json
+            ${{ runner.temp }}/phm/plan.md
+            ${{ runner.temp }}/phm/implementation.md
+            ${{ runner.temp }}/phm/candidate.patch
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    needs: implement
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      number: ${{ steps.pr.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/phm-web
+            ui-redesign
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: phm-candidate
+          path: ${{ runner.temp }}/phm
+      - name: Apply the scoped patch without executing candidate code
+        run: node .github/phm-web/harness.mjs apply "$RUNNER_TEMP/phm" "$GITHUB_SHA"
+      - name: Publish a Draft PR using the repository writer
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.PHM_PR_TOKEN || github.token }}
+          ISSUE: ${{ inputs.issue }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          [[ "$ISSUE" =~ ^[1-9][0-9]*$ ]]
+          branch="phm-agent/issue-$ISSUE"
+          git -c user.name='phm-web-agent' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            -c core.hooksPath=/dev/null commit -m "fix(web): implement issue #$ISSUE"
+          gh auth setup-git
+          remote_sha="$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)"
+          if [[ -n "$remote_sha" ]]; then
+            git fetch --depth=1 origin "refs/heads/$branch"
+            [[ "$(git rev-parse 'HEAD^{tree}')" == "$(git rev-parse 'FETCH_HEAD^{tree}')" ]] || {
+              echo "::error::The issue branch already contains a different candidate. Review the existing Draft PR."
+              exit 1
+            }
+          else
+            git push origin "HEAD:refs/heads/$branch"
+          fi
+          open_pr="$(gh pr list --head "$branch" --base "$BASE" --state open --json number,isDraft --jq '.[0] // empty')"
+          if [[ -n "$open_pr" ]]; then
+            [[ "$(jq -r .isDraft <<< "$open_pr")" == true ]]
+            number="$(jq -r .number <<< "$open_pr")"
+          else
+            title="$(jq -r .title "$RUNNER_TEMP/phm/issue.json")"
+            printf 'Refs #%s\n\nWeb harness candidate. Review and merge are handled by the maintainer.\n\n[Workflow run](%s/%s/actions/runs/%s)\n' \
+              "$ISSUE" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/phm-pr.md"
+            url="$(gh pr create --draft --head "$branch" --base "$BASE" --title "$title" --body-file "$RUNNER_TEMP/phm-pr.md")"
+            number="${url##*/}"
+          fi
+          [[ "$number" =~ ^[1-9][0-9]*$ ]]
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: [implement, draft]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/phm-web
+            ui-redesign
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: phm-candidate
+          path: ${{ runner.temp }}/phm
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Apply the candidate
+        run: node .github/phm-web/harness.mjs apply "$RUNNER_TEMP/phm" "$GITHUB_SHA"
+      - name: Check the patch handoff and path guard
+        run: node --test .github/phm-web/harness.test.mjs
+      - name: Run the existing web regression suite
+        working-directory: ui-redesign
+        run: node --test "*/tests/*.test.cjs" "tests/*.test.cjs"
+
+  review:
+    needs: [implement, draft, test]
+    if: ${{ !cancelled() && needs.draft.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/phm-web
+            ui-redesign
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: phm-candidate
+          path: ${{ runner.temp }}/phm
+      - name: Prepare the independent review context
+        env:
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          node .github/phm-web/harness.mjs apply "$RUNNER_TEMP/phm" "$GITHUB_SHA"
+          printf 'Web regression job: %s\n' "$TEST_RESULT" > "$RUNNER_TEMP/phm/test-result.txt"
+          node .github/phm-web/harness.mjs prompt "$RUNNER_TEMP/phm" review
+      - uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          permission-profile: ":read-only"
+          prompt-file: ${{ runner.temp }}/phm/review.prompt.md
+          output-file: ${{ runner.temp }}/phm/review.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: phm-review
+          path: ${{ runner.temp }}/phm/review.md
+          if-no-files-found: error
+          retention-days: 7
+
+  report:
+    needs: [draft, test, review]
+    if: ${{ !cancelled() && needs.draft.result == 'success' && needs.review.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: phm-review
+          path: ${{ runner.temp }}/phm
+      - name: Post review without approving the PR
+        env:
+          GH_TOKEN: ${{ secrets.PHM_PR_TOKEN || github.token }}
+          PR_NUMBER: ${{ needs.draft.outputs.number }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          {
+            printf '## Codex independent review\n\nWeb regression: **%s**\n\n' "$TEST_RESULT"
+            head -c 24000 "$RUNNER_TEMP/phm/review.md"
+            printf '\n\n[Workflow run](%s/%s/actions/runs/%s)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+          } > "$RUNNER_TEMP/phm-review.md"
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/phm-review.md"
