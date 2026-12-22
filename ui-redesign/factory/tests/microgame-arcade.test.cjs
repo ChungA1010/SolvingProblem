@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const arcade = require('../microgame-arcade.js');
 
-const all = ['condition', 'landing', 'pressure', 'rotation', 'slurry', 'surface'];
-test('the first two production wafers teach pressure then surface, and all six appear exactly once per bag', () => {
+const all = ['condition', 'endpoint', 'landing', 'pressure', 'rinse', 'slurry', 'surface'];
+test('the first two production wafers teach pressure then surface, and all seven appear exactly once per bag', () => {
   for (const sample of [0, 0.31, 0.7, 0.9999]) {
     const random = () => sample;
     let deck = arcade.newDeck(true, null, random);
@@ -25,12 +25,12 @@ test('the first two production wafers teach pressure then surface, and all six a
 test('five-game saves resume their current card and add the new task to the end once', () => {
   for (const old of [['surface'], ['slurry','rotation'], ['pressure','surface','condition','slurry','rotation']]) {
     const migrated=arcade.restore(old,false,3,true);
-    assert.deepEqual(migrated,[...old,'landing']);
+    assert.deepEqual(migrated,[...old.map(id=>id==='rotation'?'rinse':id),'landing','endpoint']);
     assert.deepEqual(arcade.restore(migrated,false,3,true),migrated);
   }
   const afterLanding=['rotation','slurry'];
-  assert.deepEqual(arcade.restore(afterLanding,false,4,false),afterLanding);
-  assert.equal(arcade.restore(undefined,true,0,true).length,6);
+  assert.deepEqual(arcade.restore(afterLanding,false,4,false),['rinse','slurry']);
+  assert.equal(arcade.restore(undefined,true,0,true).length,7);
 });
 
 test('head landing is routable and dispatches the existing order options to its own game', () => {
@@ -92,7 +92,7 @@ test('the order button identifies every assigned task and the shared instruments
   try {
     globalThis.CMPPolishMicrogames = {open: options => opened.push(options)};
     const order = {waferNumber: 4, input: {slurry_c_pct: 97}, onContinue() {}};
-    for (const kind of ['slurry','condition','rotation']) {
+    for (const kind of ['slurry','condition']) {
       arcade.play(kind, order);
       assert.deepEqual(opened.pop(), {...order, kind});
     }
@@ -100,4 +100,16 @@ test('the order button identifies every assigned task and the shared instruments
     if (previous === undefined) delete globalThis.CMPPolishMicrogames;
     else globalThis.CMPPolishMicrogames = previous;
   }
+});
+
+test('six-game migration preserves the pending wafer and appends endpoint only once',()=>{
+ const old=['slurry','pressure'];const migrated=arcade.restore(old,false,0,false,true);
+ assert.deepEqual(migrated,['slurry','pressure','endpoint']);assert.deepEqual(old,['slurry','pressure']);
+ assert.deepEqual(arcade.restore(migrated,false,0,false,true),migrated);
+ assert.deepEqual(arcade.restore(['slurry'],false,0),['slurry']);
+});
+test('endpoint passes the exact same paid callback through the arcade',()=>{
+ const old=globalThis.CMPEndpoint;const options={waferNumber:2,onContinue(){}};let actual;
+ try{globalThis.CMPEndpoint={open:o=>actual=o};arcade.play('endpoint',options);assert.equal(actual,options);assert.ok(arcade.isRoute('#microgames/endpoint'));}
+ finally{if(old)globalThis.CMPEndpoint=old;else delete globalThis.CMPEndpoint;}
 });

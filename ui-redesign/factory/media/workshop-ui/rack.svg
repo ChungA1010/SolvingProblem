@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><title>보관</title>
+<defs>
+
+</defs>
+<g fill="#40372a" stroke="#382f28" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"><path d="M6 10h42l10 5v39H15l-9-6Z" fill="#65847b"/><path d="M15 15h43v40H15Z" fill="#293f3b"/>
+<path d="M6 10h43l9 5H15Z" fill="#f7dfab"/><path d="M15 15h6v39h-6zM52 15h6v39h-6z" fill="#5a937a"/>
+<g stroke-width="2" fill="#9eafc5"><path id="slice" d="M18 25c3-6 32-6 36 0v3c-5 3-31 3-36 0Z"/><use href="#slice" y="10"/><use href="#slice" y="20"/></g>
+<path d="M11 53h50v6H11z" fill="#efb75b"/></g></svg>

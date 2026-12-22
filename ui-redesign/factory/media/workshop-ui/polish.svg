@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><title>연마 시작</title>
+<defs>
+
+</defs>
+<g fill="#40372a" stroke="#382f28" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"><path d="M5 42v7c1 14 53 14 54 0v-7Z" fill="#526a64"/>
+<ellipse cx="32" cy="42" rx="27" ry="10" fill="#b6c7b8"/><ellipse cx="32" cy="42" rx="19" ry="6" fill="#9eafc5" stroke-width="2"/>
+<path d="M12 20v8c1 13 39 13 40 0v-8" fill="#5a937a"/><path d="M12 26c5 10 35 10 40 0v5c-6 10-33 10-40 0Z" fill="#efb75b" stroke-width="1.8"/>
+<ellipse cx="32" cy="20" rx="20" ry="8" fill="#b6c7b8"/><path d="M24 6h16v13q-8 5-16 0Z" fill="#78948c"/><ellipse cx="32" cy="6" rx="8" ry="3" fill="#d9cead"/>
+
+</g></svg>

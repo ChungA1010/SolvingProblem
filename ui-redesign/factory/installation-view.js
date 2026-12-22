@@ -10,7 +10,7 @@
     function show({before,after,event,saved=true}={}){
       cleanup();const previousCanvas=$('install-canvas');previousCanvas.replaceWith(previousCanvas.cloneNode(false));const token=generation;failed=false;previewOnly=!event;const current=getAppearance();snapshot={before:before||current,after:after||current,item:event?CMPInstall.describe(event,after):{key:'overview',title:'지금의 내 공방',detail:'현재 배치'}};
       phase='';dialog.dataset.phase='loading';$('install-title').textContent=snapshot.item.title;$('install-caption').textContent=snapshot.item.detail;$('install-phase').textContent=previewOnly?'공방 둘러보기':'설치 준비';
-      const appliesToOrders=previewOnly||Object.hasOwn(CMPUpgrades.catalog,event.id)||CMPUpgrades.eventGear.some(gear=>gear.id===event.id);
+      const appliesToOrders=previewOnly||Object.hasOwn(CMPUpgrades.catalog,event.id)||event?.id==='metrology';
       $('install-note').textContent=saved===false?'저장하지 못했어요. 창을 닫으면 구매 내역이 사라질 수 있어요.':
         appliesToOrders?'다음 주문을 받을 때 설치된 장비의 효과가 적용돼요.':'이전 공방 물품을 다시 배치했어요.';
       $('install-stepper').hidden=previewOnly;$('install-progress').hidden=previewOnly;$('install-skip').hidden=previewOnly;$('install-skip').disabled=true;$('install-replay').hidden=true;$('install-canvas').hidden=false;$('install-fallback').hidden=true;$('install-loading').hidden=false;$('install-progress').value=0;

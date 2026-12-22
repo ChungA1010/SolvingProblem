@@ -1,0 +1,1232 @@
+[
+  {
+    "mode": "legacy",
+    "index": 5,
+    "save": {
+      "version": "factory-v6",
+      "equipment": {
+        "environment": 0,
+        "care": 0,
+        "pad": 0,
+        "endpoint": 0
+      },
+      "order": 5,
+      "events": [
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "measure"
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "inspect",
+          "count": 6
+        },
+        {
+          "type": "ship"
+        }
+      ]
+    },
+    "summary": {
+      "good": 6,
+      "total": 6,
+      "stars": 3,
+      "revenue": 600,
+      "eventFee": 0,
+      "eventBonus": 0,
+      "eventNet": 0,
+      "processingCost": 60,
+      "actionCost": 5,
+      "spent": 65,
+      "errors": [
+        0.38986454112075464,
+        -1.1270382997862538,
+        -2.174966253026245,
+        -2.637426546985888,
+        -2.6849952088742857,
+        -2.6873982938482754
+      ]
+    },
+    "wallet": 635,
+    "rowsHash": "27d665b9663c0a6624cf7a132b02e8b8a8a8ee1e5800fe0f871aa11db956d764"
+  },
+  {
+    "mode": "funded",
+    "index": 5,
+    "save": {
+      "version": "factory-v7",
+      "initialWallet": 1000,
+      "equipment": {
+        "environment": 0,
+        "care": 0,
+        "pad": 0,
+        "endpoint": 0
+      },
+      "order": 5,
+      "events": [
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "measure"
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "inspect",
+          "count": 6
+        },
+        {
+          "type": "ship"
+        }
+      ]
+    },
+    "summary": {
+      "good": 6,
+      "total": 6,
+      "stars": 3,
+      "revenue": 600,
+      "eventFee": 0,
+      "eventBonus": 0,
+      "eventNet": 0,
+      "processingCost": 72,
+      "actionCost": 5,
+      "spent": 77,
+      "errors": [
+        0.38986454112075464,
+        -1.1270382997862538,
+        -2.174966253026245,
+        -2.637426546985888,
+        -2.6849952088742857,
+        -2.6873982938482754
+      ]
+    },
+    "wallet": 1523,
+    "rowsHash": "337a43994ac63d6fa6f852772bd8f7aa0916f8e6a83be6eae55d6f8d0a806288"
+  },
+  {
+    "mode": "growth2",
+    "index": 5,
+    "save": {
+      "version": "factory-v7",
+      "initialWallet": 1000,
+      "equipment": {
+        "environment": 0,
+        "care": 0,
+        "pad": 0,
+        "endpoint": 0
+      },
+      "growthContext": {
+        "version": 2,
+        "sequence": 12,
+        "final": false,
+        "tuningVersion": 2
+      },
+      "order": 5,
+      "events": [
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "measure"
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "inspect",
+          "count": 6
+        },
+        {
+          "type": "ship"
+        }
+      ]
+    },
+    "summary": {
+      "good": 2,
+      "total": 6,
+      "stars": 0,
+      "revenue": 200,
+      "eventFee": 0,
+      "eventBonus": 0,
+      "eventNet": 0,
+      "processingCost": 72,
+      "actionCost": 5,
+      "spent": 77,
+      "errors": [
+        0.38986454112075464,
+        -1.1270382997862538,
+        -2.174966253026245,
+        -2.637426546985888,
+        -2.6849952088742857,
+        -2.6873982938482754
+      ]
+    },
+    "wallet": 1123,
+    "rowsHash": "afa3ba03617ea042bea8460d3966715357fbf87ad15ab1c08fe30f07eec0b05d"
+  },
+  {
+    "mode": "growth3",
+    "index": 5,
+    "save": {
+      "version": "factory-v7",
+      "initialWallet": 1000,
+      "equipment": {
+        "environment": 0,
+        "care": 0,
+        "pad": 0,
+        "endpoint": 0
+      },
+      "growthContext": {
+        "version": 2,
+        "sequence": 12,
+        "final": false,
+        "tuningVersion": 3
+      },
+      "order": 5,
+      "events": [
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "measure"
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 130,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 100,
+            "stage_rotation_pct": 100,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "inspect",
+          "count": 6
+        },
+        {
+          "type": "ship"
+        }
+      ]
+    },
+    "summary": {
+      "good": 2,
+      "total": 6,
+      "stars": 0,
+      "revenue": 200,
+      "eventFee": 0,
+      "eventBonus": 0,
+      "eventNet": 0,
+      "processingCost": 126,
+      "actionCost": 5,
+      "spent": 131,
+      "errors": [
+        0.38986454112075464,
+        -1.1270382997862538,
+        -2.174966253026245,
+        -2.637426546985888,
+        -2.6849952088742857,
+        -2.6873982938482754
+      ]
+    },
+    "wallet": 1069,
+    "rowsHash": "e240d6338464885323136a14c4636a50dcacbce4985380c7b52065bd765be816"
+  },
+  {
+    "mode": "legacy",
+    "index": 6,
+    "save": {
+      "version": "factory-v6",
+      "equipment": {
+        "environment": 0,
+        "care": 0,
+        "pad": 0,
+        "endpoint": 0
+      },
+      "order": 6,
+      "events": [
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "measure"
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "inspect",
+          "count": 6
+        },
+        {
+          "type": "ship"
+        }
+      ]
+    },
+    "summary": {
+      "good": 5,
+      "total": 6,
+      "stars": 3,
+      "revenue": 500,
+      "eventFee": 0,
+      "eventBonus": 0,
+      "eventNet": 0,
+      "processingCost": 60,
+      "actionCost": 5,
+      "spent": 65,
+      "errors": [
+        6.651533332147097,
+        5.282736188802661,
+        4.529639875281544,
+        4.327518987848777,
+        4.344445589458901,
+        4.147795881908922
+      ]
+    },
+    "wallet": 535,
+    "rowsHash": "fab3d5a352b650b99cfce6f6888bf5e19e257e6366f85198462805e8cb4e5efb"
+  },
+  {
+    "mode": "funded",
+    "index": 6,
+    "save": {
+      "version": "factory-v7",
+      "initialWallet": 1000,
+      "equipment": {
+        "environment": 0,
+        "care": 0,
+        "pad": 0,
+        "endpoint": 0
+      },
+      "order": 6,
+      "events": [
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "measure"
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "inspect",
+          "count": 6
+        },
+        {
+          "type": "ship"
+        }
+      ]
+    },
+    "summary": {
+      "good": 5,
+      "total": 6,
+      "stars": 3,
+      "revenue": 500,
+      "eventFee": 0,
+      "eventBonus": 0,
+      "eventNet": 0,
+      "processingCost": 72,
+      "actionCost": 5,
+      "spent": 77,
+      "errors": [
+        6.651533332147097,
+        5.282736188802661,
+        4.529639875281544,
+        4.327518987848777,
+        4.344445589458901,
+        4.147795881908922
+      ]
+    },
+    "wallet": 1423,
+    "rowsHash": "4c00511eefa3d5f4e35aa03814599f145a646e74daedbde97a20e1961672c070"
+  },
+  {
+    "mode": "growth2",
+    "index": 6,
+    "save": {
+      "version": "factory-v7",
+      "initialWallet": 1000,
+      "equipment": {
+        "environment": 0,
+        "care": 0,
+        "pad": 0,
+        "endpoint": 0
+      },
+      "growthContext": {
+        "version": 2,
+        "sequence": 12,
+        "final": false,
+        "tuningVersion": 2
+      },
+      "order": 6,
+      "events": [
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "measure"
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "inspect",
+          "count": 6
+        },
+        {
+          "type": "ship"
+        }
+      ]
+    },
+    "summary": {
+      "good": 0,
+      "total": 6,
+      "stars": 0,
+      "revenue": 0,
+      "eventFee": 0,
+      "eventBonus": 0,
+      "eventNet": 0,
+      "processingCost": 72,
+      "actionCost": 5,
+      "spent": 77,
+      "errors": [
+        6.651533332147097,
+        5.282736188802661,
+        4.529639875281544,
+        4.327518987848777,
+        4.344445589458901,
+        4.147795881908922
+      ]
+    },
+    "wallet": 923,
+    "rowsHash": "970149f486c43ed31eb4be27b771df366f6f85925d3ddacd22863a8cdd781a51"
+  },
+  {
+    "mode": "growth3",
+    "index": 6,
+    "save": {
+      "version": "factory-v7",
+      "initialWallet": 1000,
+      "equipment": {
+        "environment": 0,
+        "care": 0,
+        "pad": 0,
+        "endpoint": 0
+      },
+      "growthContext": {
+        "version": 2,
+        "sequence": 12,
+        "final": false,
+        "tuningVersion": 3
+      },
+      "order": 6,
+      "events": [
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "measure"
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "run",
+          "duration": 118,
+          "input": {
+            "recipe": "A456",
+            "scenario": "continuous",
+            "mrr": 74.1,
+            "pressure": 269.765,
+            "model": "edu-multi-v1",
+            "wafer_rotation_pct": 120,
+            "stage_rotation_pct": 120,
+            "slurry_c_pct": 100
+          }
+        },
+        {
+          "type": "advance"
+        },
+        {
+          "type": "inspect",
+          "count": 6
+        },
+        {
+          "type": "ship"
+        }
+      ]
+    },
+    "summary": {
+      "good": 0,
+      "total": 6,
+      "stars": 0,
+      "revenue": 0,
+      "eventFee": 0,
+      "eventBonus": 0,
+      "eventNet": 0,
+      "processingCost": 120,
+      "actionCost": 5,
+      "spent": 125,
+      "errors": [
+        6.651533332147097,
+        5.282736188802661,
+        4.529639875281544,
+        4.327518987848777,
+        4.344445589458901,
+        4.147795881908922
+      ]
+    },
+    "wallet": 875,
+    "rowsHash": "680f4dc73bfb57678cda2d3c366eb4636597dc1d2c46996abc815e695ad38a72"
+  }
+]

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><title>공방 자금</title>
+<defs>
+
+</defs>
+<g fill="#40372a" stroke="#382f28" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(8 32 32)"><circle cx="32" cy="35" r="25" fill="#bb672e"/><circle cx="32" cy="31" r="25" fill="#efb75b"/><circle cx="32" cy="31" r="19" stroke="#a86523" stroke-width="2" fill="#eda94d"/><path d="M25 43V20h10c14 0 14 18 0 18h-3v5Zm7-12h3c4 0 4-5 0-5h-3Z" fill="#f9dda2" fill-rule="evenodd" stroke="#83471d" stroke-width="2"/></g></g></svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><title>시간</title>
+<defs>
+
+</defs>
+<g fill="#40372a" stroke="#382f28" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"><path d="m44 18 8-9 5 5-9 10M29 14V5h7v9" fill="#c67f40"/><rect x="23" y="3" width="18" height="7" rx="2" fill="#efb75b"/>
+<circle cx="32" cy="36" r="24" fill="#efb75b"/><circle cx="32" cy="36" r="18" fill="#fff9db" stroke-width="2.4"/>
+<path d="M32 20v16l14-7q-4-9-14-9" fill="#b0d6ad" stroke="none"/>
+<path d="M32 22v3M18 36h3M32 50v-3M46 36h-3" stroke-width="2"/><path d="m32 36 9-10" stroke="#bf4f30" stroke-width="3.6"/><circle cx="32" cy="36" r="3"/></g></svg>

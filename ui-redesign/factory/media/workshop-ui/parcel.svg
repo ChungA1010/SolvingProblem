@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><title>납품</title>
+<defs>
+
+</defs>
+<g fill="#40372a" stroke="#382f28" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"><path d="M6 18 37 9 58 18 58 49 24 59 6 48Z" fill="#d5935c"/>
+<path d="M6 18 37 9 58 18 24 28Z" fill="#f8cf8b"/><path d="M6 18 24 28v31L6 48Z" fill="#b57446"/>
+<path d="M18 14l8-2 21 10v12l-4-1-4 4V24Z" fill="#f2d9a2" stroke-width="2"/>
+<path d="M30 42l11-3v9l-11 3Z" fill="#fff5d4" stroke-width="1.7"/>
+</g></svg>

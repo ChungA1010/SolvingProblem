@@ -1,4 +1,4 @@
-#polish-micro-dialog {
+:is(#polish-micro-dialog,#rinse-dialog) {
   box-sizing: border-box;
   width: min(34rem, calc(100% - 1.25rem));
   max-width: none;
@@ -19,15 +19,15 @@
   word-break: keep-all;
   color-scheme: light;
 }
-#polish-micro-dialog::backdrop { background: rgb(29 41 33 / 62%); }
-#polish-micro-dialog [hidden] { display: none; }
-#polish-micro-dialog .pm-head { position: relative; padding-right: 44px; }
-#polish-micro-dialog h2 { margin: 0; font-size: clamp(21px, 4vw, 27px); font-weight: 780; line-height: 1.2; }
-#polish-micro-dialog p { margin: 0; }
-#polish-micro-dialog #pm-wafer { color: #626d57; font-size: 12px; font-weight: 680; margin-bottom: 2px; }
-#polish-micro-dialog #pm-instructions { margin: 8px 0 12px; }
-#polish-micro-dialog button { cursor: pointer; font: inherit; color: inherit; }
-#polish-micro-dialog #pm-close {
+:is(#polish-micro-dialog,#rinse-dialog)::backdrop { background: rgb(29 41 33 / 62%); }
+:is(#polish-micro-dialog,#rinse-dialog) [hidden] { display: none; }
+:is(#polish-micro-dialog,#rinse-dialog) .pm-head { position: relative; padding-right: 44px; }
+:is(#polish-micro-dialog,#rinse-dialog) h2 { margin: 0; font-size: clamp(21px, 4vw, 27px); font-weight: 780; line-height: 1.2; }
+:is(#polish-micro-dialog,#rinse-dialog) p { margin: 0; }
+:is(#polish-micro-dialog,#rinse-dialog) :is(#pm-wafer,#rinse-wafer) { color: #626d57; font-size: 12px; font-weight: 680; margin-bottom: 2px; }
+:is(#polish-micro-dialog,#rinse-dialog) :is(#pm-instructions,#rinse-guide) { margin: 8px 0 12px; }
+:is(#polish-micro-dialog,#rinse-dialog) button { cursor: pointer; font: inherit; color: inherit; }
+:is(#polish-micro-dialog,#rinse-dialog) :is(#pm-close,#rinse-close) {
   position: absolute; right: -5px; top: -7px; display: grid; place-items: center;
   width: 44px; height: 44px; border: 0; background: none; border-radius: 8px; padding: 0;
   font-size: 26px; color: #52604e;
@@ -62,34 +62,34 @@
 #pm-condition-zones li[data-restored]::before { background: #476f59; border-color: #3d654e; }
 #pm-condition-zones li[data-selected] { border-color: #677d65; box-shadow: inset 0 0 0 1px #677d65; }
 #pm-condition-zones b { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
-#polish-micro-dialog .pm-readings { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; }
-#polish-micro-dialog #pm-readout { font-size: 14px; font-weight: 730; }
-#polish-micro-dialog #pm-time { color: #5a6454; font-size: 12px; white-space: nowrap; }
-#polish-micro-dialog .pm-progress { overflow: hidden; height: 8px; margin: 6px 0; border-radius: 5px; background: #dedfce; }
-#polish-micro-dialog .pm-progress i { display: block; width: 0; height: 100%; border-radius: inherit; background: #5c8263; }
-#polish-micro-dialog .pm-feedback { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; min-height: 38px; }
-#polish-micro-dialog #pm-state { flex: 1; color: #4e604f; font-size: 13px; }
-#polish-micro-dialog[data-phase=success] #pm-state { color: #285c43; font-weight: 700; }
-#polish-micro-dialog #pm-assist {
+:is(#polish-micro-dialog,#rinse-dialog) .pm-readings { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; }
+:is(#polish-micro-dialog,#rinse-dialog) :is(#pm-readout,#rinse-readout) { font-size: 14px; font-weight: 730; }
+:is(#polish-micro-dialog,#rinse-dialog) :is(#pm-time,#rinse-time) { color: #5a6454; font-size: 12px; white-space: nowrap; }
+:is(#polish-micro-dialog,#rinse-dialog) .pm-progress { overflow: hidden; height: 8px; margin: 6px 0; border-radius: 5px; background: #dedfce; }
+:is(#polish-micro-dialog,#rinse-dialog) .pm-progress i { display: block; width: 0; height: 100%; border-radius: inherit; background: #5c8263; }
+:is(#polish-micro-dialog,#rinse-dialog) .pm-feedback { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; min-height: 38px; }
+:is(#polish-micro-dialog,#rinse-dialog) :is(#pm-state,#rinse-status) { flex: 1; color: #4e604f; font-size: 13px; }
+:is(#polish-micro-dialog,#rinse-dialog)[data-phase=success] :is(#pm-state,#rinse-status) { color: #285c43; font-weight: 700; }
+:is(#polish-micro-dialog,#rinse-dialog) :is(#pm-assist,#rinse-assist) {
   padding: 6px 0 6px 5px; border: 0; background: none; flex-shrink: 0; min-height: 40px;
   font-size: 13px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px;
 }
-#polish-micro-dialog .pm-buttons { display: flex; gap: 8px; }
-#polish-micro-dialog .pm-buttons button {
+:is(#polish-micro-dialog,#rinse-dialog) .pm-buttons { display: flex; gap: 8px; }
+:is(#polish-micro-dialog,#rinse-dialog) .pm-buttons button {
   flex: 1; min-width: 0; min-height: 44px; padding: 8px; border: 1.5px solid #a4aa91; border-radius: 9px;
   background: #f4f0df; box-shadow: 0 2px 0 #bcbca5; font-weight: 730;
 }
-#polish-micro-dialog #pm-start, #polish-micro-dialog[data-phase=success] #pm-continue {
+:is(#polish-micro-dialog,#rinse-dialog) :is(#pm-start,#rinse-start), :is(#polish-micro-dialog,#rinse-dialog)[data-phase=success] :is(#pm-continue,#rinse-continue) {
   background: #f1bd78; color: #493e2b; border-color: #857147; box-shadow: 0 2px 0 #a68153;
 }
-#polish-micro-dialog[data-phase=success] #pm-start { background: #f4f0df; color: #435748; border-color: #a4aa91; box-shadow: 0 2px 0 #bcbca5; }
-#polish-micro-dialog .pm-buttons button:disabled { cursor: not-allowed; color: #6a7162; background: #e9e6d9; border-color: #c1c2af; box-shadow: none; }
-#polish-micro-dialog .pm-buttons button:enabled:active { transform: translateY(2px); box-shadow: none; }
-#polish-micro-dialog :focus-visible { outline: 3px solid #51775a; outline-offset: 2px; }
+:is(#polish-micro-dialog,#rinse-dialog)[data-phase=success] :is(#pm-start,#rinse-start) { background: #f4f0df; color: #435748; border-color: #a4aa91; box-shadow: 0 2px 0 #bcbca5; }
+:is(#polish-micro-dialog,#rinse-dialog) .pm-buttons button:disabled { cursor: not-allowed; color: #6a7162; background: #e9e6d9; border-color: #c1c2af; box-shadow: none; }
+:is(#polish-micro-dialog,#rinse-dialog) .pm-buttons button:enabled:active { transform: translateY(2px); box-shadow: none; }
+:is(#polish-micro-dialog,#rinse-dialog) :focus-visible { outline: 3px solid #51775a; outline-offset: 2px; }
 @media (max-height: 510px) and (orientation: landscape) {
-  #polish-micro-dialog { padding: 9px 16px; }
+  :is(#polish-micro-dialog,#rinse-dialog) { padding: 9px 16px; }
   #polish-micro-dialog #pm-stage { width: auto; max-width: 100%; height: 128px; margin: auto; }
-  #polish-micro-dialog #pm-instructions, #polish-micro-dialog #pm-gesture { margin-block: 4px; }
-  #polish-micro-dialog .pm-feedback { min-height: 28px; margin-bottom: 4px; }
-  #polish-micro-dialog #pm-assist { min-height: 30px; }
+  :is(#polish-micro-dialog,#rinse-dialog) :is(#pm-instructions,#rinse-guide), :is(#polish-micro-dialog,#rinse-dialog) #pm-gesture { margin-block: 4px; }
+  :is(#polish-micro-dialog,#rinse-dialog) .pm-feedback { min-height: 28px; margin-bottom: 4px; }
+  :is(#polish-micro-dialog,#rinse-dialog) :is(#pm-assist,#rinse-assist) { min-height: 30px; }
 }

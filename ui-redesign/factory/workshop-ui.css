@@ -1,0 +1,810 @@
+/* Keep the counter lettering local to the game. Instrument readings and
+   numerical data keep the site's tabular Pretendard. */
+@font-face {
+  font-family: "Gamja Flower";
+  src: url("./media/workshop-ui/GamjaFlower.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+body:is(.factory,.mg-practice-page) {
+  --lettering: "Gamja Flower", "Pretendard Variable", sans-serif;
+  --outline: #41372a;
+  --ivory: #f4e6c9;
+  --key-green: #477660;
+  --key-lip: 0 3px #bd7841, 0 5px var(--outline), 0 7px #34201221;
+  --cream-lip: 0 2px #c8ad7d, 0 4px var(--outline), 0 6px #34201221;
+  --pine-lip: 0 2px #244f41, 0 4px #242f25;
+  --shop-ink: #213d36;
+  --shop-pine: #204c40;
+  --shop-paper: #fffbee;
+  --shop-gold: #ffcf79;
+  --shop-edge: #78542c;
+  --shop-shadow: 0 3px #c8ad7f, 0 5px #463424, 0 7px #49321b22;
+  --enamel: #36594d;
+  --brass: #edb167;
+}
+body:is(.factory,.mg-practice-page) :is(
+  #prologue-title,.comic-speech,.comic-balloon,.comic-caption,#manual-title,
+  #order-name,#settings-title,#growth-status h3,#guests-title,#install-title,
+  #upgrade-title,#equipment-catalog-title,#inspection-heading,#bench-title,#game-title,
+  #handbook-title,#hb-topic,#mg-title,.mg-copy strong,#ending-title,
+  #hl-title,#pc-title,#pm-title,#rinse-title,#ep-title,#surface-round-title,.mg-result h3
+) {
+  font-family: var(--lettering);
+  font-synthesis: none;
+  -webkit-text-stroke: .026em;
+  letter-spacing: -.015em;
+}
+.factory :is(.game-primary, .game-secondary, #dialogue-next, #speech-slip-title, #prologue-skip,
+  #prologue-prev, #lesson-play, #upgrades-done, .catalog-buy, .settings-actions > *,
+  #bench-handbook, #finish-lot, #cmp-handbook [data-hb-unlock]) {
+  font-family: var(--lettering);
+  font-synthesis: none;
+  -webkit-text-stroke-width: .03em;
+  letter-spacing: -.018em;
+}
+.factory :is(#daily-wallet, #order-dialog, .shop-bubble, #lot-track, .inspection-card, #upgrade-dialog) {
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+body.factory #customer-stage #accept-order,
+body.factory #customer-stage #dialogue-next.next-cue,
+body.factory #customer-stage[data-delivered=true] #dialogue-next,
+body.factory #inspection-screen #ship,
+body.factory #workshop-prologue #prologue-done,
+body.factory #game-help #lesson-done,
+body.factory #cmp-handbook [data-hb-unlock]:enabled,
+body.factory #equipment-product .catalog-buy:not(:disabled) {
+  background: var(--brass);
+  border: 2px solid var(--outline);
+  border-radius: 12px;
+  color: #412d17;
+  box-shadow: var(--key-lip);
+  padding: 9px 14px;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1.15;
+  transition: translate .12s, box-shadow .12s, background-color .12s;
+  cursor: pointer;
+  text-decoration: none;
+}
+body.factory :is(#customer-stage, #inspection-screen, #equipment-product, #workshop-prologue, #game-help, #cmp-handbook)
+  :is(#accept-order, #dialogue-next.next-cue, #ship, .catalog-buy, #prologue-done, #lesson-done, [data-hb-unlock]):enabled:hover {
+  background-color: #f4bb72;
+  filter: none;
+}
+body.factory :is(#customer-stage, #inspection-screen, #equipment-product, #workshop-prologue, #game-help, #cmp-handbook)
+  :is(#accept-order, #dialogue-next.next-cue, #ship, .catalog-buy, #prologue-done, #lesson-done, [data-hb-unlock]):enabled:active {
+  translate: 0 3px;
+  transform: none;
+  box-shadow: 0 1px var(--outline);
+}
+.factory :is(#customer-stage, #inspection-screen, #upgrade-dialog, .bench-toolbar, #daily-wallet) :is(button,summary):focus-visible {
+  outline: 3px solid #0e705e;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #ffecad;
+}
+
+/* These buttons have live textContent (including the current quote). Put the
+   drawings on their own layer so an update never replaces the icon. */
+.factory #accept-order { --drawing: url("./media/workshop-ui/tick.svg"); --size: 28px }
+.factory #dialogue-next.replay-line { --drawing: url("./media/workshop-ui/back.svg"); --size: 20px }
+.factory #ship { --drawing: url("./media/workshop-ui/parcel.svg") }
+.factory #service { --drawing: url("./media/workshop-ui/wrench.svg") }
+.factory #toggle-sound { --drawing: url("./media/workshop-ui/sound.svg") }
+.factory #review-concepts, .factory #bench-book-fallback { --drawing: url("./media/workshop-ui/book.svg") }
+.factory #bench-order { --drawing: url("./media/workshop-ui/note.svg") }
+.factory #open-microgames { --drawing: url("./media/workshop-ui/timer.svg") }
+.factory #surface-practice-link { --drawing: url("./media/workshop-ui/polish.svg") }
+.factory #equipment-catalog-title { --drawing: url("./media/workshop-ui/shop.svg") }
+.factory #work-screen #bench-title { --drawing: url("./media/workshop-ui/wafer.svg"); --size: 26px }
+.factory #bench-wallet { --drawing: url("./media/workshop-ui/coin.svg"); --size: 21px }
+.factory #rack-inventory > summary { --drawing: url("./media/workshop-ui/rack.svg"); --size: 18px }
+.factory :is(#accept-order, #dialogue-next.replay-line, #ship, #service, #toggle-sound, #review-concepts,
+  #bench-order, #open-microgames, #surface-practice-link, #equipment-catalog-title, #bench-book-fallback,
+  #bench-title, #bench-wallet, #rack-inventory > summary)::before {
+  content: "";
+  display: inline-block;
+  width: var(--size, 24px);
+  height: var(--size, 24px);
+  margin-right: 5px;
+  vertical-align: middle;
+  flex: none;
+  background: var(--drawing) center / contain no-repeat;
+  pointer-events: none;
+}
+.factory #work-screen #bench-title { font-size: 19px }
+.factory #bench-wallet::before { margin-right: 2px }
+.factory #toggle-sound[aria-pressed=false]::before { filter: grayscale(1) }
+body.factory #open-settings, body.factory #work-screen .bench-menu #open-settings {
+  padding: 0;
+  border-radius: 50%;
+  background: #f5e5c6;
+  border: 2px solid var(--outline);
+  box-shadow: inset 0 0 0 2px #e6d0a4, var(--cream-lip);
+  transition: box-shadow .1s, translate .1s;
+}
+.factory #open-settings img { transition: transform .18s; pointer-events: none }
+body.factory #work-screen .bench-menu #open-settings img { width: 24px; height: 24px }
+.factory #open-settings:hover img { transform: rotate(12deg) }
+body.factory #open-settings:active, body.factory #work-screen .bench-menu #open-settings:active {
+  translate: 0 3px;
+  box-shadow: 0 1px var(--outline);
+}
+.factory #game-settings .settings-actions > :is(button,a) {
+  justify-content: flex-start;
+  gap: 8px;
+  font-size: 18px;
+  line-height: 1.2;
+  background-color: var(--ivory);
+  color: var(--outline);
+  border: 1.5px solid #79664b;
+  box-shadow: 0 2px #bea57b;
+  border-radius: 10px;
+}
+.factory #game-settings .settings-actions > :is(button,a)::after { margin-left: auto }
+.factory #game-settings .settings-actions > :is(button,a):hover { background-color: #f9efd8 }
+.factory #game-settings .settings-actions > :is(button,a):active { translate: 0 2px; box-shadow: none }
+.factory #game-settings .settings-actions #start-new-workshop { color: #7d382b; background-color: #f9dfc7 }
+.factory :is(#order-dialog-done,#finish-lot,#export-order,#skip-animation,#guide-focus,#upgrades-done) {
+  font-size: 18px;
+  line-height: 1.16;
+}
+.factory #workshop-prologue :is(#prologue-prev,#prologue-skip), .factory #game-help #lesson-play {
+  font-size: 17px;
+  line-height: 1.15;
+}
+.factory #workshop-prologue #prologue-title { font-size: clamp(21px,2vw,30px) }
+.factory #workshop-prologue :is(.comic-speech,.comic-balloon) { font-size: clamp(17px,3.65cqw,29px) }
+.factory #cmp-handbook [data-hb-unlock] { font-size: 18px; line-height: 1.15 }
+.factory #work-screen #bench-handbook { font-size: 15px; white-space: nowrap }
+.factory #work-screen #bench-handbook img { pointer-events: none; flex: none }
+@media (max-width: 1159px) {
+  .factory #work-screen :is(#bench-title, #bench-wallet, #bench-book-fallback, #rack-inventory > summary)::before { display: none }
+}
+@media (max-width: 480px), (max-height: 500px) {
+  .factory #accept-order { --size: 22px }
+  .factory #dialogue-next.replay-line { --size: 17px }
+  .factory #game-settings .settings-actions > :is(button,a) { font-size: 16px; --size: 18px }
+  .factory #workshop-prologue :is(#prologue-prev,#prologue-skip) { font-size: 15px }
+  body.factory #workshop-prologue #prologue-done, body.factory #game-help #lesson-done,
+  body.factory #cmp-handbook [data-hb-unlock]:enabled { font-size: 17px; padding: 7px 10px }
+}
+/* Daily till */
+.factory #daily-wallet {
+  background: var(--enamel);
+  border: 1.5px solid #17352e;
+  border-radius: 14px;
+  color: var(--shop-paper);
+  box-shadow: 0 3px #21362c, 0 5px #3c2b1b29;
+  padding: 5px 13px 5px 6px;
+  gap: 12px;
+}
+#daily-wallet #daily-shift {
+  font-weight: 800; font-size: 13px; color: #493320;
+  padding: 4px 8px 6px; border-radius: 7px; background: #fae7bb;
+  border-top: 8px solid #bd6445; line-height: 1.25;
+}
+#daily-wallet #daily-balance { display: flex; align-items: center; gap: 7px; color: #fff0ba }
+#daily-balance::before { content: ''; width: 28px; height: 28px; background: url("./media/workshop-ui/coin.svg") center / contain no-repeat }
+.factory #daily-wallet #growth-goal {
+  position: relative;
+  margin: 0;
+  padding: 4px 0 8px 13px;
+  color: #f3f3df;
+  background: none;
+  border: none;
+  border-left: 1px solid #ffffff47;
+  font-size: 12px;
+  border-radius: 0;
+  font-weight: 650;
+}
+#growth-goal::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 13px;
+  height: 4px;
+  background: linear-gradient(to right, var(--shop-gold) var(--earned), #112e27 var(--earned));
+  border-radius: 4px;
+  box-shadow: 0 1px #ffffff26;
+}
+.factory #daily-wallet #growth-goal:hover { color: var(--shop-gold) }
+
+/* Short landscapes have enough room to the right of the customer. */
+@media (max-height:500px) and (orientation:landscape), (max-width:900px) and (orientation:landscape) {
+  body.factory[data-place=counter] #customer-stage .shop-conversation {
+    right: 2%; left: auto; width: 52%; max-width: none;
+    top: 50%; bottom: auto; translate: 0 -50%; max-height: 75%;
+  }
+  body.factory[data-place=counter] #customer-stage:has(#growth-order-choice:not([hidden]),#request-support:not([hidden])) .shop-conversation {
+    top: 40%; max-height: 66%;
+  }
+}
+/* Keep the receipt, next line and acceptance in one reading order. */
+.factory #counter-options:has(#growth-order-choice[hidden]):has(#request-support[hidden]),
+.factory #customer-stage #accept-order:disabled { display: none }
+.factory #customer-stage .shop-bubble {
+  color: var(--outline);
+  background: #fff7e6;
+  border: 2px solid var(--outline);
+  border-radius: 20px 20px 20px 6px;
+  box-shadow: var(--shop-shadow);
+  padding: clamp(14px,1.7vw,24px) clamp(16px,1.9vw,28px) 17px;
+}
+.factory #customer-stage .shop-bubble::before { background: #fff7e6; border-color: var(--outline) }
+.factory #customer-stage #shop-dialogue {
+  font: 400 clamp(22px,2vw,30px)/1.33 var(--lettering);
+  color: #3e3629;
+  letter-spacing: -.022em;
+  -webkit-text-stroke: .014em;
+  min-height: 2.66em;
+  text-wrap: pretty;
+}
+.factory #customer-stage .dialogue-controls {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1.5px dashed #c8b995;
+  gap: 10px;
+}
+.factory #customer-stage #open-order-slip {
+  padding: 5px 11px;
+  background: var(--ivory);
+  color: var(--outline);
+  border: 2px solid var(--outline);
+  border-radius: 11px;
+  box-shadow: var(--cream-lip);
+  transition: translate .1s, box-shadow .1s;
+}
+.factory #customer-stage #open-order-slip:hover { background: #f8ebcf }
+.factory #customer-stage #open-order-slip:active { translate: 0 3px; box-shadow: 0 1px var(--outline) }
+.factory #customer-stage #open-order-slip img { flex: none }
+.factory #customer-stage #speech-slip-title { font-size: 19px; line-height: 1.05 }
+.factory #customer-stage #slip-spec { font-size: 12px; color: #665136 }
+.factory #customer-stage #dialogue-position {
+  min-width: 42px;
+  padding-bottom: 7px;
+  font-size: 12px;
+  text-align: center;
+  font-weight: 750;
+  color: #526c56;
+  background: linear-gradient(to right, #4a7658 var(--read), #dbdecd var(--read)) bottom/100% 4px no-repeat;
+}
+.factory #customer-stage #dialogue-next:not(.next-cue) { color: #3b614c; font-size: 18px }
+.factory #customer-stage #accept-order { width: auto; min-width: 0; min-height: 48px; margin: 0; white-space: nowrap }
+#customer-stage .shop-conversation { container-type: inline-size }
+@media (min-width: 1100px) and (min-height: 581px) and (orientation: landscape) {
+  .factory #customer-stage .shop-conversation { width: min(48%,760px); right: 4.5% }
+}
+@container (min-width: 578px) {
+  .factory #customer-stage .dialogue-controls { flex-wrap: nowrap; column-gap: 10px }
+  .factory #customer-stage #dialogue-next { white-space: nowrap }
+  .factory #customer-stage #open-order-slip { min-width: 0; gap: 6px; padding-inline: 8px }
+  .factory #customer-stage #dialogue-position { min-width: 34px; white-space: nowrap }
+  body.factory #customer-stage #accept-order { gap: 3px; padding-inline: 10px }
+}
+@container (max-width: 345px) {
+  .factory #customer-stage #dialogue-next:not(.next-cue) { font-size: 16px; padding-inline: 0 }
+  .factory #customer-stage #accept-order::before { width: 18px; height: 18px; margin-right: 2px }
+  .factory #customer-stage .dialogue-controls #accept-order { gap: 2px; padding-inline: 6px; font-size: 17px }
+}
+@container (max-width: 577px) {
+  .factory #customer-stage .dialogue-controls { column-gap: 12px; padding-top: 9px; margin-top: 10px }
+  .factory #customer-stage #open-order-slip { width: 100%; flex: 1 0 100%; min-height: 42px; padding: 6px 9px }
+  .factory #customer-stage #dialogue-position { margin-right: auto; min-width: 32px }
+  body.factory #customer-stage :is(#accept-order, #dialogue-next.next-cue),
+  body.factory #customer-stage[data-delivered=true] #dialogue-next { padding: 7px 10px; font-size: 18px }
+}
+@media (max-aspect-ratio: 1/1) {
+  .factory #customer-stage .shop-conversation:not([hidden]) { max-height: 49% }
+  .factory #customer-stage[data-handover=false]:has(#growth-order-choice[hidden]):has(#request-support[hidden]) .shop-conversation {
+    bottom: max(18px,env(safe-area-inset-bottom));
+  }
+  .factory #daily-wallet { gap: 7px; padding: 4px 8px 4px 5px }
+  #daily-wallet #daily-shift { font-size: 12px; padding: 4px; border-top-width: 6px }
+  #daily-balance::before { width: 21px; height: 21px }
+  #daily-wallet #daily-balance { font-size: 15px; gap: 4px }
+  .factory #daily-wallet #growth-goal { font-size: 11px; padding-left: 8px }
+  #growth-goal::after { left: 8px }
+}
+@media (max-width: 365px) {
+  .factory #daily-wallet { gap: 6px; padding-inline: 7px }
+  #daily-balance::before { display: none }
+  #daily-wallet #daily-shift, .factory #daily-wallet #growth-goal { font-size: 10px }
+}
+@media (max-height: 580px) and (orientation: landscape), (max-width: 365px) {
+  .factory #customer-stage .shop-bubble { padding: 10px 12px }
+  .factory #customer-stage #shop-dialogue { font-size: 19px; line-height: 1.25; min-height: 2.5em }
+  .factory #customer-stage .dialogue-controls { margin-top: 6px; padding-top: 6px; gap: 5px 9px }
+  .factory #customer-stage #slip-spec { font-size: 11px }
+}
+.factory #order-dialog { background: var(--shop-paper); padding: 24px; scrollbar-width: thin }
+.factory #order-dialog .order-sheet { background: none; border: none; padding: 0; margin: 0 }
+.factory #order-dialog .paper-stamp { display: none }
+.factory #order-dialog #client { margin-top: 0; font-weight: 700; color: var(--shop-pine) }
+.factory #order-dialog #order-name { margin: 7px 0; font-size: 24px }
+.factory #order-dialog #order-thread { margin: 0; font-size: 14px; color: #5e5748 }
+.factory #order-dialog :is(.payouts,.paper-note) { margin-block: 12px }
+.factory #order-dialog #target { font-size: 38px }
+.factory #order-dialog .order-target strong { margin-block: 4px; line-height: 1.1; font-size: 38px }
+.factory #order-dialog .order-target #tolerance { margin-top: 6px; text-wrap: balance }
+.factory #order-dialog :is(.customer-goal-box, .order-target) { padding: 13px 16px }
+.factory #order-dialog #order-dialog-done { margin: 0; width: 100% }
+.factory #order-dialog .order-target {
+  background: var(--enamel);
+  border-radius: 12px;
+  border: 1px solid var(--shop-ink);
+  margin-block: 12px;
+}
+.factory #order-dialog .order-target :is(strong, span, small, #target, #tolerance) { color: var(--shop-paper) }
+.factory #order-dialog #order-needed { display: block; color: #ffda88; font-size: 15px; margin-top: 8px }
+.factory #order-dialog .customer-goal-box { background: #f8edd2; border-color: #ddc38d }
+
+/* Enamel rail. Keep 3D hit targets and the rack drawer in their own layer. */
+body.factory #factory-main #work-screen .bench-toolbar,
+body.factory[data-bench-focus=true] #work-screen:has(#cmp-scene[data-renderer=webgl]) .bench-toolbar {
+  background: var(--enamel);
+  border-bottom: 2px solid #bc9754;
+  color: var(--shop-paper);
+  box-shadow: 0 3px 8px #1e241f26;
+}
+.factory #work-screen .bench-toolbar #bench-title { color: var(--shop-paper); letter-spacing: -.02em }
+.factory #work-screen #bench-cue { color: #ffe0a1 }
+.factory #work-screen #commission-hint { color: #e0f0d8 }
+.factory #work-screen .bench-status { color: #deeadc }
+.factory #work-screen .bench-status b { color: #ffe5a9 }
+.factory #work-screen #bench-target { color: #ffdfa0; font-weight: 750; font-variant-numeric: tabular-nums }
+.factory #work-screen .bench-menu > button,
+.factory #work-screen :is(#bench-practice,#rack-inventory>summary) {
+  color: var(--shop-paper);
+  background: #ffffff0e;
+  border: 1px solid #a5beaa99;
+  box-shadow: 0 2px #142f29;
+  font-weight: 650;
+}
+.factory #work-screen .bench-menu > button:hover,
+.factory #work-screen :is(#bench-practice,#rack-inventory>summary):hover {
+  color: #16362c;
+  background: #f2edd6;
+}
+#lot-track { display: none; order: -1 }
+@media (min-width: 1160px) {
+  .factory #work-screen .bench-toolbar > div:first-child {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto auto;
+    align-items: center;
+    gap: 2px 10px;
+    padding-block: 4px;
+  }
+  .factory #work-screen .bench-toolbar #bench-title { grid-area: 1/1; font-size: 20px }
+  .factory #work-screen #bench-cue { grid-area: 2/1; text-align: left; margin: 0; padding: 0; font-size: 13px }
+  .factory #work-screen #bench-practice { grid-area: 1/2/3/3; margin: 0 }
+  .factory #work-screen #bench-commission:not([hidden]) { grid-area: 1/3/3/4; margin: 0 }
+  .factory #work-screen #commission-hint:not([hidden]) { grid-area: 3/1/4/-1; margin: 0 }
+  .factory #work-screen .bench-toolbar .bench-status { font-size: 13px; gap: 14px }
+  .factory #work-screen .bench-menu > button { font-size: 12px }
+  #lot-track {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: #132f29;
+    padding: 7px 9px;
+    border-radius: 24px;
+    box-shadow: inset 0 1px 3px #051b16a1,0 1px #ffffff38;
+  }
+  #lot-track span {
+    position: relative;
+    width: 23px;
+    aspect-ratio: 1;
+    display: grid;
+    place-content: center;
+    border-radius: 50%;
+    border: 1px dashed #81998e;
+    font-size: 12px;
+    color: #c7d7cf;
+    font-weight: 700;
+  }
+  #lot-track [data-stage="작업 중"] { background: var(--brass); color: #382a15; border: 1px solid #d29d51 }
+  #lot-track [data-stage="폐기"] { color: #ffb59b; border: 1px solid #9f7066; font-size: 16px }
+  #lot-track :is([data-stage="보관"],[data-stage="측정 완료"]) {
+    color: #102c34;
+    background: #adcbca;
+    border: 1px solid #ecfcf3;
+  }
+  #lot-track [data-stage="측정 완료"]::after {
+    content: '';
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 7px;
+    height: 7px;
+    background: #83e6c0;
+    border: 1px solid #132f29;
+    border-radius: 50%;
+  }
+}
+@media (min-width: 1160px) and (max-width: 1279px) {
+  #lot-track { gap: 3px; padding: 6px }
+  #lot-track span { width: 19px }
+}
+@media (min-width: 940px) {
+  body.factory #work-screen #game-form .workshop-estimate:has(#forecast-gauge:not([hidden])) #expected-removal-label {
+    color: var(--readout-label, #344b3d);
+  }
+  .factory[data-bench-focus=true] .workshop-estimate:has(#forecast-gauge:not([hidden])) #expected-removal-label::after {
+    content: attr(data-zone);
+    display: inline-block;
+    vertical-align: middle;
+    white-space: nowrap;
+    font-size: 10px;
+    font-weight: 800;
+    color: #fafbec;
+    background: #29644f;
+    border-radius: 5px;
+    padding: 2px 4px;
+    margin-left: 4px;
+    line-height: 1.35;
+  }
+  .factory[data-bench-focus=true] .workshop-estimate:has(#forecast-gauge[data-outside=true]) #expected-removal-label::after { background: #944621 }
+}
+
+/* Inspection tray: show the numbers before analysis or optional export. */
+body.factory[data-station=inspection] {
+  background-color: #e8e7d7;
+  background-image: linear-gradient(90deg,#594c2610 1px, transparent 1px),linear-gradient(#594c2610 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.factory[data-station=inspection] #factory-main {
+  max-width: 1240px;
+  padding: 22px clamp(12px,3vw,34px) 36px;
+}
+.factory[data-station=inspection] :is(.game-stepper, #action-budget-note, .game-hud) { display: none }
+.factory[data-station=inspection] #order-eyebrow { color: #436152; margin: 0 0 5px }
+.factory[data-station=inspection] .factory-heading { margin: 0 0 12px }
+.factory[data-station=inspection] #game-title { font-size: clamp(21px,2vw,28px); margin: 0 }
+.factory[data-station=inspection] #active-customer {
+  margin: 0 0 12px;
+  border-radius: 10px;
+  border: 1px solid #acb5a0;
+  background: #faf9ef;
+  color: #304d40;
+}
+.factory[data-station=inspection] #active-customer summary { font-weight: 700; font-size: 13px }
+.factory #inspection-screen .inspection-card {
+  background: var(--shop-paper);
+  border: 1.5px solid #839380;
+  border-radius: 18px;
+  padding: 0 clamp(14px,1.8vw,24px) 16px;
+  box-shadow: var(--shop-shadow);
+}
+.factory #inspection-screen .inspection-heading {
+  padding: 14px clamp(14px,1.8vw,24px);
+  margin: -1px calc(0px - clamp(15px,1.8vw + 1px,25px)) 0;
+  background: var(--enamel);
+  color: #fff9e5;
+  border-radius: 17px 17px 0 0;
+  gap: 6px;
+  align-items: center;
+}
+.factory #inspection-heading { color: inherit; margin: 0; font-size: clamp(18px,1.6vw,23px) }
+.factory #stars { color: var(--shop-gold); font-size: clamp(16px,1.8vw,25px); white-space: nowrap; text-shadow: 0 2px #102d26 }
+.factory #inspection-goal { margin: 13px 0; font-size: 14px; font-weight: 650; color: #384b3d }
+.factory #inspection-reveal { margin: 12px 0; padding: 9px 0 0; border-color: #bdba9f }
+.factory #inspection-reveal .inspection-reveal-heading { margin: 0 0 8px }
+.factory #inspection-progress { margin: 0 auto 0 0; color: var(--shop-pine); font-size: 14px; font-weight: 750 }
+.factory #inspection-cards { gap: clamp(5px,.75vw,10px) }
+.factory #inspection-cards .inspection-tile {
+  --wafer-ink: #525b55;
+  --tray: #f5f3e8;
+  align-items: center;
+  padding: 11px 4px;
+  min-height: 0;
+  background: var(--tray);
+  border-color: color-mix(in srgb, var(--wafer-ink) 45%, transparent);
+}
+.factory #inspection-cards [data-quality=good] { --wafer-ink: #17654b; --tray: #eaf3e6 }
+.factory #inspection-cards [data-quality=under] { --wafer-ink: #854709; --tray: #fcf0d7 }
+.factory #inspection-cards [data-quality=over] { --wafer-ink: #913f32; --tray: #fbe6dc }
+.factory #inspection-cards span { order: -1; color: var(--wafer-ink); font-weight: 800; font-size: 11px }
+.factory #inspection-cards strong {
+  color: var(--wafer-ink);
+  border-color: currentColor;
+  background: var(--shop-paper);
+  border-radius: 5px;
+  line-height: 1.2;
+  margin: -14px 0 8px;
+  padding: 3px 7px;
+  font-size: 13px;
+  z-index: 1;
+}
+.factory #inspection-cards small { color: #32433b; font-size: 12px; font-weight: 600; white-space: normal; text-wrap: balance }
+.factory #inspection-cards .inspection-tile::before {
+  content: '';
+  width: 58px;
+  aspect-ratio: 1;
+  margin-top: 7px;
+  border-radius: 50%;
+  border: 1px solid #254741;
+  box-shadow: 0 2px #294943, inset 0 0 0 2px #ffffff80;
+  background:
+    radial-gradient(circle at 50% 0%,var(--tray) 3px,transparent 3.5px),
+    repeating-linear-gradient(0deg,#2f474f44 0 1px,transparent 1px 8px),
+    repeating-linear-gradient(90deg,#2f474f44 0 1px,transparent 1px 8px),
+    conic-gradient(from 45deg,#7aacb2,#bcbbee,#8cd2bc,#ebd3ab,#a1b5d8,#88c3bb,#7aacb2);
+}
+.factory #inspection-cards [data-revealed=false]::before { opacity:.45; filter:grayscale(1) }
+.factory #inspection-totals {
+  background: #ebe8d4;
+  border: 1px solid #d9d3b6;
+  margin: 14px 0;
+  padding: 13px 0;
+  border-radius: 10px;
+  gap: 0;
+}
+.factory #inspection-totals > div { padding: 0 18px }
+.factory #inspection-totals > div + div { border-left: 1px dashed #bdb696 }
+.factory #inspection-totals strong { color: var(--shop-ink); font-size: 25px; margin: 2px 0 0 }
+.factory #inspection-totals > div > span, .factory #inspection-totals small { color: #4e5544; font-weight: 600 }
+.factory #inspection-totals #revenue { color: #146345 }
+.factory #inspection-totals #cost-breakdown { font-size: 12px; text-wrap: balance }
+.factory #inspection-screen .shipping-actions { margin: 14px 0 18px; align-items: center; flex-direction: row-reverse }
+.factory #inspection-screen .shipping-actions button { min-height: 44px; margin: 0 }
+.factory #inspection-screen #export-order { font-size: 18px; padding: 8px 16px }
+.factory #inspection-screen #ship { padding-inline: 20px; min-height: 48px; font-size: 20px }
+.factory #inspection-screen .shipping-actions:has(#export-order:disabled), .factory #settlement-note:empty { display: none }
+@media (max-width: 600px) {
+  .factory[data-station=inspection] #factory-main { padding-top: 16px }
+  .factory #inspection-totals > div { padding: 0 7px }
+  .factory #inspection-totals strong { font-size: 20px; line-height: 1.3 }
+  .factory #inspection-totals strong b { font-size: 20px; font-weight: 800 }
+  .factory #inspection-totals #cost-breakdown { display: block; font-size: 11px; margin-top: 3px }
+  .factory #inspection-goal { text-wrap: balance }
+  .factory #inspection-totals > div > span, .factory #inspection-totals small { font-size: 11px }
+  .factory #inspection-cards .inspection-tile { padding: 6px 2px }
+  .factory #inspection-cards .inspection-tile::before { width: 39px }
+  .factory #inspection-cards small { font-size: 11px }
+  .factory #inspection-cards strong { font-size: 12px; padding: 2px 6px }
+  .factory #inspection-screen .shipping-actions { flex-direction: column; gap: 9px }
+  .factory #inspection-screen .shipping-actions button { width: 100% }
+}
+
+/* Closing book and equipment catalogue */
+.factory #upgrade-dialog { background: #f7f4e7; border: 1.5px solid #435844 }
+.factory #upgrade-dialog .upgrade-heading {
+  padding: 16px 22px;
+  border-bottom: 3px solid #d3ac65;
+  background: var(--enamel);
+  color: var(--shop-paper);
+}
+.factory #upgrade-dialog .catalog-kicker { display: none }
+.factory #upgrade-dialog #upgrade-title { font-size: clamp(20px,2vw,25px); color: var(--shop-paper) }
+.factory #upgrade-dialog .upgrade-fund :is(span,small), .factory #upgrade-dialog #closing-income {
+  color: #e4eddf;
+  font-size: 13px;
+  margin-block: 5px 0;
+  line-height: 1.4;
+}
+.factory #upgrade-dialog :is(#upgrade-balance,#closing-journal) { color: #ffdc91 }
+.factory #upgrade-dialog #closing-journal { margin: 4px 0 0; font-size: 13px }
+.factory #upgrade-dialog #closing-assist {
+  background: #fff2cf; border: 1px solid #dfc491; color: #304d40;
+  border-radius: 7px; padding: 5px 9px; margin-block: 2px; font: inherit;
+  font-weight: 700; white-space: nowrap; cursor: pointer;
+}
+.factory #upgrade-dialog #closing-assist[aria-pressed=true] { background: #d5e8cc; border-color: #95b99c }
+.factory #upgrade-dialog #closing-assist:focus-visible { outline: 2px solid white; outline-offset: 2px }
+.factory #upgrade-dialog #close-upgrades { border: 1px solid #e3e5d0; background: #ffffed16; color: #fff9e4 }
+.factory #upgrade-dialog .upgrade-body { padding: 14px 20px 0; scrollbar-width: thin }
+.factory #closing-equipment { margin-bottom: 10px; padding: 10px 12px; background: #e6ebda }
+.factory #closing-equipment .impact-item { padding: 6px 10px }
+.factory #closing-equipment .impact-heading { margin-bottom: 6px }
+.factory #upgrade-dialog .catalog-toolbar { margin-bottom: 8px }
+.factory #equipment-catalog-title { font-size: 17px; font-weight: 750; color: var(--shop-ink) }
+.factory #view-workshop { font-size: 13px; color: #315e4f }
+.factory #upgrade-equipment-list .catalog-option { background: #fffdf4; border-color: #ccc9b5; color: var(--shop-ink) }
+.factory #upgrade-equipment-list .catalog-option[aria-pressed=true] {
+  background: #dfead7;
+  border-color: #315c49;
+  box-shadow: inset 0 0 0 1px #315c49,0 2px #a7b497;
+}
+.factory #upgrade-equipment-list .catalog-option:enabled:hover { background: #e9efdf }
+.factory #upgrade-equipment-list .catalog-option-label small { color: #516452; font-size: 11px }
+.factory #upgrade-equipment-list .catalog-option-label strong { font-size: 13px }
+.factory #equipment-product .catalog-stage {
+  background-color: #e5eadd;
+  background-image:
+    linear-gradient(#61826715 1px, transparent 1px), linear-gradient(90deg,#61826715 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 45%,#fffef4 0%,transparent 85%);
+  background-size: 22px 22px,22px 22px,auto;
+}
+.factory #equipment-product .catalog-stage-tag { font-size: 11px; color: #345540; background: #fffef3; border-color: #acb998; top: 10px; left: 10px }
+.factory #equipment-product .catalog-location { color: #465943; bottom: 10px; font-size: 11px }
+.factory #equipment-product .catalog-category { color: #52674f; margin-bottom: 5px; font-size: 11px }
+.factory #equipment-product .catalog-description { color: #515940; font-size: 13px; margin: 5px 0 8px; min-height: 0; line-height: 1.45 }
+.factory #equipment-product .catalog-levels { margin-bottom: 10px }
+.factory #equipment-product .catalog-levels span { font-size: 11px; padding: 3px 6px }
+.factory #equipment-product .catalog-effect { padding-top: 8px; margin-top: 0 }
+.factory #equipment-product .catalog-effect-label { font-size: 12px; color: #47654f; margin-bottom: 5px }
+.factory #equipment-product .catalog-effect-values small { font-size: 11px; color: #5a6653 }
+.factory #equipment-product .catalog-buy { padding-block: 10px; min-height: 44px }
+.factory #equipment-product .catalog-buy span { font-size: 17px }
+.factory #equipment-product .catalog-buy strong {
+  font: 760 16px/1.2 "Pretendard Variable", sans-serif;
+  -webkit-text-stroke: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.factory #upgrade-dialog .upgrade-footer { padding: 10px 20px; margin: 0; background: #fffbef }
+.factory #upgrade-dialog .upgrade-footer summary { color: #49583e; font-size: 12px }
+.factory #upgrade-dialog #upgrades-done {
+  background: var(--enamel);
+  border-color: var(--shop-ink);
+  color: var(--shop-paper);
+  font-weight: 700;
+  font-size: 18px;
+  padding: 10px 16px;
+  box-shadow: var(--pine-lip);
+}
+@media (min-width:761px) {
+  .factory #upgrade-dialog .catalog-layout { gap: 12px }
+  .factory #upgrade-equipment-list { gap: 7px }
+  .factory #upgrade-equipment-list .catalog-option { min-height: 68px; flex: 1; max-height: 82px; padding-block: 4px }
+  .factory #equipment-product { grid-template-columns: minmax(0,1fr) minmax(260px,36%) }
+  .factory #equipment-product .catalog-stage { min-height: 280px }
+  .factory #equipment-product .catalog-render { position: absolute; height: 85%; width: 96%; top: 7%; left: 2% }
+  .factory #equipment-product .catalog-info { padding: 14px 18px 10px }
+}
+@media (max-width:760px) {
+  .factory #upgrade-dialog .upgrade-heading { padding: 12px; align-items: center; display: grid; grid-template-columns: 1fr auto; gap: 4px }
+  .factory #upgrade-dialog .catalog-title { display: contents }
+  .factory #upgrade-dialog .upgrade-heading-right { grid-area: 1/2 }
+  .factory #upgrade-dialog :is(#closing-income,#closing-journal) { grid-column: 1/-1; max-width: none }
+  .factory #upgrade-dialog .upgrade-heading-right { gap: 7px }
+  .factory #upgrade-dialog .upgrade-fund :is(span,small),
+  .factory #upgrade-dialog :is(#closing-journal,#closing-income) { font-size: 11px }
+  .factory #upgrade-dialog #upgrade-balance { font-size: 20px }
+  .factory #upgrade-dialog .upgrade-body { padding: 10px 10px 0 }
+  .factory #upgrade-dialog .upgrade-footer { padding: 10px 12px; gap: 6px }
+  .factory #upgrade-dialog #upgrades-done { font-size: 17px; padding: 9px }
+  .factory #upgrade-equipment-list { grid-template-columns: 1fr 1fr }
+  .factory #upgrade-equipment-list .catalog-option { flex-direction: row; padding: 5px; text-align: left; gap: 3px }
+  .factory #upgrade-equipment-list .catalog-thumb { width: 38px; height: 42px; flex: none }
+  .factory #upgrade-equipment-list .catalog-option-label strong { font-size: 12px }
+  .factory #equipment-product .catalog-stage { height: 168px }
+  .factory #equipment-product .catalog-render { height: 154px }
+  .factory #equipment-product .catalog-info { padding: 12px }
+  .factory #equipment-product .catalog-description { font-size: 12px }
+}
+@media (prefers-reduced-motion:reduce) {
+  body.factory #customer-stage :is(#accept-order,#dialogue-next,#open-order-slip),
+  body.factory #open-settings img, body.factory #open-settings, body.factory #work-screen .bench-menu #open-settings,
+  body.factory #workshop-prologue #prologue-done, body.factory #game-help #lesson-done,
+  body.factory #cmp-handbook [data-hb-unlock]:enabled,
+  body.factory #inspection-screen #ship, body.factory #equipment-product .catalog-buy:not(:disabled) { transition: none }
+}
+
+/* Keep the close-out price and all four day-end options in reach on laptops. */
+.factory #equipment-product .catalog-effect-note,
+.factory #equipment-product .catalog-transaction-note {
+  font-size: 11px !important;
+  color: #4d5e4b !important;
+  margin: 6px 0 8px !important;
+  min-height: 0;
+  line-height: 1.35 !important;
+}
+.factory #equipment-product .catalog-effect-values > div:first-child strong { color: #606e58 }
+.factory #equipment-product .catalog-reference { padding: 0; margin: 2px 0 }
+.factory #equipment-product .catalog-reference summary { color: #385239; font-size: 12px }
+.factory #equipment-product .catalog-levels [data-state=next] { color: #7e4a15 }
+.factory #equipment-product .catalog-levels [data-state=owned] { color: #3b5d36 }
+@media (min-width: 761px) and (max-height: 820px) {
+  .factory #upgrade-dialog .upgrade-heading { padding-block: 11px }
+  .factory #upgrade-dialog .catalog-toolbar { margin-bottom: 4px }
+  .factory #closing-equipment { margin-bottom: 5px; padding-block: 7px }
+}
+.factory #inspection-screen .inspection-reveal-heading { flex-wrap: wrap; gap: 6px 14px }
+.factory #inspection-screen #inspection-count { color: #4f5c4c; margin: 0 }
+.factory #inspection-cards { grid-template-columns: repeat(auto-fit,minmax(15%,1fr)) }
+@media (max-width: 959px) {
+  .factory #inspection-cards { grid-template-columns: repeat(3,minmax(0,1fr)) }
+}
+@media (max-width: 349px) {
+  .factory #inspection-cards { grid-template-columns: repeat(2,minmax(0,1fr)) }
+}
+
+/* Instrument progress and controls. The optional retry stays secondary
+   only after a successful live round. Practice keeps its replay button. */
+body:is(.factory,.mg-practice-page) dialog[data-instrument-step] > :is(header,.pm-head,.surface-practice-nav) {
+  background-image: linear-gradient(90deg, transparent 32.9%, #fffdf4 32.9% 33.6%, transparent 33.6% 66.2%, #fffdf4 66.2% 66.9%, transparent 66.9%),
+    linear-gradient(90deg, var(--shop-pine), var(--lamp)), linear-gradient(#dce3d5,#dce3d5);
+  background-size: 100% 5px, var(--stage-width) 5px, 100% 5px;
+}
+body:is(.factory,.mg-practice-page) dialog[data-instrument-step] :is(#hl-title,#pc-title,#pm-title,#rinse-title,#ep-title,#surface-round-title)::after {
+  background: var(--lens);
+  color: var(--lamp);
+  border: 1px solid color-mix(in srgb,var(--lamp) 32%, transparent);
+  border-radius: 7px;
+}
+body:is(.factory,.mg-practice-page) dialog[data-instrument-step] .mg-result[data-pass] h3 span {
+  background: var(--lamp);
+  padding: 4px 8px;
+  border-radius: 7px;
+  color: #fffcf0;
+  font-size: 12px;
+}
+.factory dialog[data-instrument-step] .mg-result .mg-order-note { color: #2e5945; font-weight: 600 }
+body:is(.factory,.mg-practice-page) dialog[data-instrument-step] :is(
+  #pm-continue,#rinse-continue,#hl-continue,#polish-control-continue,#ep-continue,#surface-round-continue
+) {
+  font-family: var(--lettering);
+  font-synthesis: none;
+  -webkit-text-stroke: .025em;
+  font-size: 18px;
+}
+.factory dialog[data-instrument-step=pass]:has(.mg-order-note) :is(#pm-start,#rinse-start,#hl-start,#polish-control-action,#ep-start,#wp-action) {
+  background: #f0f2e7 !important;
+  color: #405b48 !important;
+  border-color: #9cae93 !important;
+  box-shadow: 0 2px #adbea9 !important;
+}
+.factory dialog[data-instrument-step=pass]:has(.mg-order-note) :is(#pm-continue,#rinse-continue,#hl-continue,#polish-control-continue,#ep-continue,#surface-round-continue) {
+  background: var(--brass) !important;
+  color: #412d17 !important;
+  border: 1.5px solid var(--shop-edge) !important;
+  box-shadow: var(--key-lip) !important;
+  font-weight: 800 !important;
+}
+.factory #course-ending #ending-title { font-weight: 800; letter-spacing: -.04em }
+
+.mg-gallery {
+  --gallery-pad: clamp(14px,2vw,24px);
+  width: min(1040px, calc(100% - 28px));
+  padding: var(--gallery-pad);
+  border-color: var(--shop-ink);
+  background: var(--shop-paper);
+  box-shadow: 0 4px 0 #264136, 0 16px 46px #26382d28;
+}
+.mg-gallery .mg-head {
+  margin: calc(-1 * var(--gallery-pad)) calc(-1 * var(--gallery-pad)) 0;
+  padding: 18px var(--gallery-pad);
+  background: var(--enamel);
+  border-bottom: 3px solid #d3ac65;
+  border-radius: 15px 15px 0 0;
+  align-items: center;
+}
+.mg-gallery #mg-title { color: var(--shop-paper); font-size: clamp(21px,2vw,26px) }
+.mg-gallery .mg-head p { color: #e0e9da; font-size: 13px; margin-top: 4px }
+.mg-gallery .mg-head > div { flex: 1 }
+.mg-gallery .mg-head :is(.mg-exit,.mg-history) {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:40px;margin:0;padding:8px 13px;font:inherit;font-size:13px;font-weight:650;
+  color:var(--shop-paper);background:#ffffff0d;border:1px solid #b4c6ae;border-radius:10px;
+}
+.mg-gallery .mg-history::before {
+  content:"";width:20px;height:20px;background:url("./media/workshop-ui/note.svg") center/contain no-repeat;
+}
+.mg-gallery .mg-head button:hover {background:#213e34}
+.mg-gallery .mg-head button:focus-visible {outline-color:var(--brass)}
+.mg-gallery .mg-levels {margin-top:16px}
+@media(max-width:580px) {
+  .mg-gallery .mg-head {display:grid;grid-template-columns:1fr auto auto;gap:6px;padding-block:12px}
+  .mg-gallery .mg-head > div {display:contents}
+  .mg-gallery .mg-head p {grid-area:2/1/3/-1;margin:0;font-size:12px}
+  .mg-gallery .mg-head :is(.mg-history,.mg-exit) {font-size:12px;padding:6px 9px}
+  .mg-gallery .mg-head .mg-history::before {display:none}
+  .mg-gallery .mg-levels {margin-block:10px}
+}
+.mg-gallery .mg-card { border-color: #a6af9a; box-shadow: 0 3px #b7bca4 }
+.mg-gallery .mg-card:focus-visible { outline: 3px solid #266b55; outline-offset: 2px }
+.mg-gallery .mg-card:hover { border-color: var(--shop-pine); box-shadow: 0 4px #66816b }
+.mg-gallery .mg-card:active { box-shadow: none }
+.mg-gallery .mg-copy strong { font-size: clamp(17px,1.55vw,21px) }
+.mg-gallery .mg-copy small { color: #946124; font-size: 12px }
+@media (min-width: 900px) {
+  .mg-gallery .mg-grid { grid-template-columns: repeat(12,minmax(0,1fr)) }
+  .mg-gallery .mg-card { grid-column: span 3 }
+  .mg-gallery .mg-card:nth-child(n+5) { grid-column: span 4 }
+}
+@media (min-width:581px) and (max-width:899px) {
+  .mg-gallery .mg-card:last-child { grid-column: 1/-1; grid-template: auto / 38% 1fr; min-height: 104px }
+}

@@ -23,6 +23,8 @@
   <script src="./factory/workbench.js" defer></script>
   <link rel="stylesheet" href="./factory/workbench.css">
   <link rel="stylesheet" href="./home/home.css">
+  <link rel="stylesheet" href="./factory/workshop-resume.css">
+  <script src="./factory/workshop-resume.js" defer></script>
 </head>
 <body>
   <a href="#main" class="fixed left-4 top-3 z-50 -translate-y-24 rounded-[5px] bg-brand px-4 py-2 text-paper focus:translate-y-0">본문으로 바로가기</a>
@@ -94,7 +96,7 @@
               <h1 class="home-thesis">CMP는 웨이퍼 표면을 평평하게 연마하는 반도체 공정입니다.</h1>
             </header>
             <div class="doors">
-              <a class="door door-factory" href="./factory/game.html#new-workshop">
+              <a class="door door-factory" href="./factory/game.html#new-workshop" title="손님 10명 · 하루 의뢰 3건 | 첫 의뢰 150 nm ±2.5% · 원판 6장">
                 <div class="door-art"><img src="./home/media/factory.webp" width="1800" height="1500" alt="팩토리 게임의 접수 창구에 선 손님"></div>
                 <div class="door-cap">
                   <div class="door-text">
@@ -104,6 +106,7 @@
                   <span class="door-go">게임 시작<svg class="icon size-4" aria-hidden="true"><use href="#i-arrow"/></svg></span>
                 </div>
               </a>
+              <button id="resume-workshop" type="button" hidden>이어서 하기</button>
               <a class="door door-lab" href="./lab-3d/lab-3d.html">
                 <div class="door-art"><img src="./home/media/lab.webp" width="1800" height="1500" alt="학습 실험실의 3D 연마 장비"></div>
                 <div class="door-cap">

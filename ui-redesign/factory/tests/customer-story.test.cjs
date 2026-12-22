@@ -5,14 +5,14 @@ const story=require('../customer-story.js');
 function played(index,{duration=132,measure=[],service=false}={}){let state=game.create(index);if(service)state=game.transition(state,{type:'service'});for(let i=0;i<6;i++){state=game.transition(state,{type:'run',duration,input:game.settings()});if(measure.includes(i))state=game.transition(state,{type:'measure'});state=game.transition(state,{type:'advance'});}return state;}
 function shipped(index,options){let state=played(index,options);state=game.transition(state,{type:'inspect',count:6});return game.transition(state,{type:'ship'});}
 
-test('eight customers include two optional guests and preserve the original order IDs',()=>{
-  assert.equal(story.customers.length,8);assert.equal(new Set(story.customers.map(c=>c.id)).size,8);assert.equal(story.campaignCount,8);
-  assert.deepEqual(story.campaignOrders,[0,1,2,3,4,7,8,9]);
+test('ten regular customers preserve reassigned order IDs and append two orders',()=>{
+  assert.equal(story.customers.length,10);assert.equal(new Set(story.customers.map(c=>c.id)).size,10);assert.equal(story.campaignCount,12);
+  assert.deepEqual(story.campaignOrders,[0,1,2,3,4,5,6,7,8,9,11,12]);
   assert.equal(story.contract(0).profile.id,story.contract(3).profile.id);assert.equal(story.contract(3).returning,true);
   assert.equal(story.contract(1).profile.id,story.contract(4).profile.id);assert.equal(story.contract(4).returning,true);
   assert.equal(story.contract(2).profile.id,'production');
-  assert.deepEqual([5,6,7,8,9].map(i=>story.contract(i).profile.id),['lee','jensen','mirae','nuru','taeo']);
-  assert.throws(()=>story.contract(10));
+  assert.deepEqual([5,6,7,8,9,11,12].map(i=>story.contract(i).profile.id),['gradlab','equipment','mirae','nuru','taeo','teacher','quality']);
+  assert.throws(()=>story.contract(13));
 });
 test('questions use actual order specifications and reveal all scoring rules without spending actions',()=>{
   const state=game.create(),before=game.serialize(state);let asked=[];
@@ -56,9 +56,9 @@ test('follow-up unlocks preserve earned stars and never require the optional cus
   assert.equal(story.unlocked(best,-1),false);assert.equal(story.unlocked(best,7),false);
   best[0]=1;assert.equal(story.nextOrder(best,0),1);assert.ok(story.unlocked(best,1));assert.equal(story.unlocked(best,2),false);
   best[1]=1;best[2]=1;assert.ok(story.unlocked(best,3));assert.equal(story.contract(3).returning,true);
-  assert.equal(story.nextOrder([3,3,3,3,3],4),7);
-  best[4]=1;assert.ok(story.unlocked(best,7));assert.equal(story.unlocked(best,8),false);
-  best[7]=1;assert.equal(story.nextOrder(best,7),8);best[8]=1;assert.equal(story.nextOrder(best,8),9);assert.equal(story.nextOrder(best,9),null);
+  assert.equal(story.nextOrder([3,3,3,3,3],4),5);
+  best[4]=1;assert.ok(story.unlocked(best,5));best[5]=1;assert.equal(story.nextOrder(best,5),6);best[6]=1;assert.ok(story.unlocked(best,7));assert.equal(story.unlocked(best,8),false);
+  best[7]=1;assert.equal(story.nextOrder(best,7),8);best[8]=1;assert.equal(story.nextOrder(best,8),9);best[9]=1;assert.equal(story.nextOrder(best,9),11);best[11]=1;assert.equal(story.nextOrder(best,11),12);assert.equal(story.nextOrder(best,12),null);
 });
 test('all regular goals can be met with existing inputs and the two-action rule',()=>{
   for(const index of story.campaignOrders){let state=game.create(index);
@@ -67,25 +67,20 @@ test('all regular goals can be met with existing inputs and the two-action rule'
   }
 });
 
-test('five- and seven-order saves keep their stars; guest results never unlock the new regular orders',()=>{
-  const prior=[3,1,0,0,0];
-  const best=story.restoreBest(prior);
-  assert.deepEqual(best,[3,1,0,0,0,0,0,0,0,0]);
-  assert.deepEqual(prior,[3,1,0,0,0]);
+test('five- and seven-order saves keep their stars and reassigned orders follow regular unlocking',()=>{
+  const prior=[3,1,0,0,0],best=story.restoreBest(prior);
+  assert.deepEqual(best,[...prior,...Array(8).fill(0)]);assert.deepEqual(prior,[3,1,0,0,0]);
   for(const index of [5,6]){
-    assert.equal(story.unlocked(story.restoreBest(),index),true);
-    best[index]=3;
-    assert.equal(story.nextOrder(best,index),null);
+    assert.equal(story.unlocked(story.restoreBest(),index),false);
     for(const q of story.questionList)assert.ok(story.answer(index,q.id)?.length>10);
   }
   assert.deepEqual(story.restoreBest(best),best);
-  assert.deepEqual(story.restoreBest([3,1,0,0,0,2,3]),[3,1,0,0,0,2,3,0,0,0]);
-  assert.equal(story.unlocked(best,7),false);
-  assert.equal(story.unlocked(best,3),false);
-  assert.equal(story.nextOrder(best,4),null);
+  assert.deepEqual(story.restoreBest([3,1,0,0,0,2,3]),[3,1,0,0,0,2,3,0,0,0,0,0,0]);
+  best[5]=2;best[6]=3;assert.equal(story.unlocked(best,7),true);
+  assert.equal(story.unlocked(best,3),false);assert.equal(story.nextOrder(best,4),null);
 });
 
-test('Lee scores the lot range; Jensen scores elapsed time; both use standard payment and saved results',()=>{
+test('Haeun scores the lot range; Jungho scores elapsed time; both retain archived payment rules',()=>{
   function order(index,durations,rotation){
     let s=game.create(index);
     for(const duration of durations){
@@ -113,7 +108,7 @@ test('Lee scores the lot range; Jensen scores elapsed time; both use standard pa
 
 test('a walk-in uses the unlocked follow-up or another available customer at every campaign boundary',()=>{
   const firstDay=story.restoreBest();
-  assert.equal(story.nextCustomer(firstDay,0),5);
+  assert.equal(story.nextCustomer(firstDay,0),0);
   firstDay[0]=1;
   assert.equal(story.nextCustomer(firstDay,0),1);
   assert.equal(story.nextCustomer(firstDay,5),1);
@@ -121,14 +116,15 @@ test('a walk-in uses the unlocked follow-up or another available customer at eve
     for(let i=0;i<game.orders.length;i++){
       const next=story.nextCustomer(best,i);
       assert.ok(story.unlocked(best,next));
-      assert.notEqual(story.contract(next).profile.id,story.contract(i).profile.id);
+      const other=story.campaignOrders.some(j=>story.unlocked(best,j)&&story.contract(j).profile.id!==story.contract(i).profile.id);
+      if(other)assert.notEqual(story.contract(next).profile.id,story.contract(i).profile.id);
     }
   }
 });
 
 test('each new walk-in can finish under budget, keep its own feedback on reload, and hand off to the next customer',()=>{
-  const best=story.restoreBest([1,1,1,1,1,0,0]);
-  let previous=4;
+  const best=story.restoreBest([1,1,1,1,1,1,1]);
+  let previous=6;
   for(const [index,duration,rotation] of [[7,132,100],[8,126,100],[9,120,110]]){
     assert.equal(story.nextCustomer(best,previous),index);
     const input=game.settings({wafer_rotation_pct:rotation,stage_rotation_pct:rotation});

@@ -4,6 +4,14 @@
   window.CMPTransfers = function bindTransfers(onDrop, moveWafer, hoverSlot, onTap) {
     let grip = null;
     const status = document.getElementById('transfer-announcement');
+    const tag = document.getElementById('rack-grip-tag');
+    function showNumber(x,y) {
+      if (!grip.source.dataset.wafer) return;
+      if (tag.hidden) tag.textContent = 'W'+grip.source.dataset.wafer.padStart(2,'0');
+      tag.style.left = Math.min(innerWidth-32,Math.max(32,x))+'px';
+      tag.style.top = (y<80 ? y+48 : y-60)+'px';
+      tag.hidden = false;
+    }
     const feedback = name => window.CMPFeedback?.play(name);
     function pulse(element, name) {
       if (!element) return;
@@ -18,6 +26,7 @@
       if (!grip) return;
       const { source, id, ghost, target, physical } = grip;
       grip = null;
+      tag.hidden = true;
       if (physical) moveWafer(null);
       if (source.hasAttribute('data-slot')) hoverSlot(null);
       ghost?.remove();
@@ -61,6 +70,7 @@
         begin();
       }
       const {clientX:x, clientY:y} = event;
+      if (grip.slot!==undefined) showNumber(x,y);
       const hit = document.elementFromPoint(x,y)?.closest('[data-drop]');
       const legal = hit && !(hit.dataset.drop==='measure' && grip.source.dataset.meterBlocked==='true') && !hit.disabled && hit.closest('[data-transfer-area]')?.dataset.transferArea === grip.area.dataset.transferArea;
       highlight(legal ? hit : null);
@@ -106,6 +116,7 @@
         if (!event.isPrimary || event.button !== 0 || source.disabled) return;
         reset();
         grip = {area,source,physical,slot,pointerType:event.pointerType,id:event.pointerId,x:event.clientX,y:event.clientY};
+        if (slot!==undefined) showNumber(event.clientX,event.clientY);
         if (physical && !event.target.closest('small')) {
           const r=source.getBoundingClientRect();
           grip.offsetX=r.left+r.width/2-event.clientX;

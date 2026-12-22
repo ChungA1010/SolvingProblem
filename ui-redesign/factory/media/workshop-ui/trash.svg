@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><title>폐기</title>
+<defs>
+
+</defs>
+<g fill="#40372a" stroke="#382f28" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"><path d="M13 18h38l-4 37q-1 4-5 4H22q-5 0-5-4Z" fill="#d67453"/><path d="m14 23 36-2-1 7H15" fill="#984739" stroke="none"/>
+<path d="M24 32l1 18M33 31v19M41 31l-1 18" stroke-width="2.8" stroke="#844130"/>
+<g transform="rotate(-7 32 19)"><path d="M25 14V6h15v8" fill="none" stroke-width="5"/><rect x="9" y="13" width="46" height="9" rx="3" fill="#b6c7b8"/></g></g></svg>

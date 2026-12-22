@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><title>종점 감지</title>
+<defs>
+
+</defs>
+<g fill="#40372a" stroke="#382f28" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"><path d="m10 12 6-5h35l7 6v40l-5 5H11Z" fill="#a2926e"/>
+<rect x="6" y="11" width="47" height="47" rx="6" fill="#b6c7b8"/><rect x="12" y="17" width="35" height="24" rx="5" fill="#24483f"/><path d="M16 30h7l4-8 5 14 4-8h7" stroke="#a8deb4" fill="none" stroke-width="2.7"/>
+<path d="M15 49h12" stroke-width="3"/><circle cx="42" cy="49" r="4.5" fill="#ef9458" stroke-width="2"/></g></svg>

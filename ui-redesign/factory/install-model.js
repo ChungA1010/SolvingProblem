@@ -7,6 +7,7 @@
     environment:[{key:'air',title:'온습도 관리',detail:'벽걸이 공조기와 환경 센서가 들어왔어요.'},{key:'isolation',title:'진동 저감',detail:'작업대를 받치는 방진 지지대와 보강 레일을 설치했어요.'},{key:'control',title:'환경 통합 제어',detail:'보호 패널, 상부 필터와 환경 제어 화면을 추가했어요.'}],
     care:[{key:'tools',title:'정밀 컨디셔너 I',detail:'정밀 디스크와 교체 도구를 설치했어요. 다음 주문부터 사용량 증가가 완만해져요.'},{key:'station',title:'정밀 컨디셔너 II',detail:'고내구 디스크와 관리 스테이션을 설치했어요.'}],
     pad:[{key:'pad1',title:'고효율 연마 패드 I',detail:'홈이 다른 패드와 전용 카트리지를 설치했어요. 다음 주문부터 가공률 ×1.10.'},{key:'pad2',title:'고효율 연마 패드 II',detail:'이중 홈 패드로 교체했어요. 다음 주문부터 가공률 ×1.20.'}],
+    metrology:[{key:'metrology',title:'계측 보조 모듈',detail:'측정기 옆에 보조 모듈을 설치했어요. 다음 주문부터 측정 전용 기회 +1회.'}],
     endpoint:[{key:'endpoint1',title:'종점 감지기 I',detail:'감지 창과 센서 제어 모듈을 설치했어요. 다음 주문부터 측정 보정 후 2장 동안 자동 정지.'},{key:'endpoint2',title:'종점 감지기 II',detail:'신호 보정 모듈을 추가했어요. 다음 주문부터 보정 유지 3장 · 보정 직후 교육용 감지 오차 ±0.8%.'}]
   };
   const decorations={
