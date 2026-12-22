@@ -60,7 +60,8 @@
 `ui-redesign` 폴더에서 돌린다. Node 22 이상이 필요하다(24에서 확인했다). 브라우저 검사와 그림 찍기에는 Chrome이나 Edge가 필요하다.
 
 ```sh
-node --test "*/tests/*.test.cjs" "tests/*.test.cjs"   # 단위 테스트 전부. 1초쯤 걸린다 (따옴표째로 쓴다)
+npm ci --omit=dev --ignore-scripts --no-audit --no-fund  # 새 환경에서 팩토리 3D 검사에 쓰는 Three.js 설치
+node --test "*/tests/*.test.cjs" "tests/*.test.cjs"   # 단위 테스트 전부 (따옴표째로 쓴다)
 node --test "lab-3d/tests/*.test.cjs"                 # 한 부분만: factory, lab-3d, process-lab, lab-sim
 node tools/check-browser.mjs       # 브라우저 검사 전부. 오래 걸린다
 node tools/check-browser.mjs home  # 일부만. 이름: home, game, lab-hover, lab-operate, lab-panels, lab-lot, lab-fit, lab-context, process-route, process-<공정>, process-fit, process-context, standalone ("lab", "process"처럼 앞부분만 써도 된다)
@@ -70,7 +71,7 @@ node tools/export-site.mjs         # 올릴 파일만 site/ 폴더에 모으기
 node server.mjs                    # 미리보기: http://127.0.0.1:8510/
 ```
 
-npm이 있으면 `npm test`, `npm run check:browser`, `npm run build:lab3d`, `npm run build:process-lab`, `npm run standalone`, `npm run export`, `npm run preview`가 같은 일을 한다. npm이 꼭 필요한 것은 Tailwind(`build`)를 다시 만들 때뿐이다. 그때는 `npm ci`를 먼저 한다.
+npm이 있으면 `npm test`, `npm run check:browser`, `npm run build:lab3d`, `npm run build:process-lab`, `npm run standalone`, `npm run export`, `npm run preview`가 같은 일을 한다. 전체 테스트에는 Three.js가 필요하다. 빌드 작업도 하는 환경에서는 위의 간소 설치 대신 `npm ci`로 개발 도구까지 설치한다.
 
 npm이 없는 PC에서 `build-scenes`를 쓰려면, npm 패키지 `@esbuild/<운영체제>-<CPU>`와 `three`를 받아 `~/.cache/cmp-lab-build/` 아래에 `esbuild/esbuild`(Windows는 `esbuild.exe`)와 `node_modules/three/`로 풀어 둔다. 버전이 `package.json`에 적힌 것과 다르면 빌드가 멈추고 아무것도 쓰지 않는다. 게임의 3D 번들도 같은 esbuild로 다시 만들 수 있다. `NODE_PATH`를 그 `node_modules`로 두고 `package.json`의 `build:scene`에 적힌 명령을 그대로 돌리면 git에 있는 `factory/cmp-scene.js`와 한 바이트도 다르지 않게 나온다(2026-11-20 확인).
 
