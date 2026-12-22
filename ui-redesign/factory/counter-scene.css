@@ -31,11 +31,9 @@
 /* Approved courtyard artwork, layered independently of the game state. */
 .customer-stage{isolation:isolate;position:relative;min-height:690px;border:2px solid #41483f;border-radius:22px;overflow:hidden;background:#f8f5e9;box-shadow:0 5px 0 #c5cdbb}
 .shop-room{position:absolute;inset:0;z-index:0;pointer-events:none}
-.shop-room img{width:100%;height:100%;object-fit:fill}
 .shop-character{position:absolute;z-index:2;height:82%;aspect-ratio:2/3;left:16%;bottom:8%;pointer-events:none;transform-origin:bottom center}
 .shop-figure{width:100%;height:100%;background:url('./media/counter-art/seoyun-expressions.png') 0 0/300% 100% no-repeat;animation:customer-breathe 5s ease-in-out infinite;transform-origin:bottom center}
 .counter-foreground{position:absolute;z-index:4;pointer-events:none;width:101.5%;left:-.75%;bottom:-12.7%}
-.shop-counter-art{display:block;width:100%;height:auto}
 .shop-arrival{position:absolute;top:30px;left:5%;z-index:5;background:#fffdf2;border:1px solid #83917a;color:#58634f;border-radius:20px;padding:9px 16px;font-size:11px;font-weight:650;box-shadow:2px 3px 0 #41483f12;transition:opacity .25s}
 .shop-conversation{position:relative;z-index:5;margin:195px 5.5% 210px 51%;min-height:220px;max-width:580px}
 .shop-bubble{position:relative;background:#fffef5;border:2px solid #8c9e7e;border-radius:22px 22px 22px 6px;padding:24px 26px 12px;box-shadow:0 5px 0 #8fa08433}
@@ -53,7 +51,6 @@
 .shop-counter{position:absolute;z-index:6;left:0;bottom:34px;width:100%}
 .counter-top{position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 5%;gap:24px;min-height:125px}
 /* The counter surface spans 29–42% of the illustration height. The tray base is at y=118 in its 145-unit SVG. */
-.counter-document-tray{position:absolute;left:40.5%;top:38%;width:11.5%;height:auto;translate:0 -81.38%;filter:drop-shadow(0 1px 1px #493c2b40)}
 .followup-portrait{display:block;flex:none;width:35px;height:48px;background-size:300% 100%;background-position:0 0;background-repeat:no-repeat}
 .counter-accept{min-width:270px;text-align:center;background:#fffdf2ed;border:1px solid #d7c7aa;border-radius:14px;padding:12px}
 .counter-accept #accept-order{font-size:14px;min-height:50px;padding:12px 20px;width:100%}
@@ -69,12 +66,10 @@
 .customer-stage[data-phase="arriving"] .shop-conversation{opacity:.55;transform:translateY(5px)}
 .customer-stage[data-phase="talking"] .shop-conversation{transition:opacity .3s,transform .3s;opacity:1;transform:none}
 .customer-stage[data-phase="talking"] .shop-arrival{opacity:0;pointer-events:none}
-.customer-stage[data-phase="delivery"] .counter-document-tray{animation:tray-deliver .75s ease-out both}
 .customer-stage[data-phase="delivery"] .shop-figure{animation:customer-thanks .75s ease-out}
 .customer-stage[data-phase="delivery"] .shop-conversation{animation:station-enter .6s ease-out}
 @keyframes customer-arrive{0%{transform:translate(-130px,40px) scale(.8);opacity:0}30%{opacity:1;transform:translate(-85px,25px) scale(.87) rotate(-1deg)}65%{transform:translate(-30px,6px) scale(.96) rotate(1deg)}100%{transform:none;opacity:1}}
 @keyframes customer-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
-@keyframes tray-deliver{from{transform:translateX(28%);opacity:.65}to{transform:translateX(0);opacity:1}}
 @keyframes customer-thanks{0%,100%{transform:none}45%{transform:translateY(6px) rotate(1deg)}}
 @keyframes station-enter{from{opacity:.3;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(min-width:1500px){.shop-conversation{margin-top:230px}.customer-stage{min-height:730px}}
@@ -82,7 +77,6 @@
 @media(max-width:760px){
 .shop-game .factory-header{padding:15px 16px}.shop-game .factory-header nav{gap:12px;font-size:11px}.shop-game .factory-header nav>a:last-child{display:none}.shop-game .factory-brand{font-size:14px}.shop-game .factory-brand>span{font-size:9px}.shop-game .factory-main{padding:18px 14px}.shop-game .factory-heading{align-items:start;flex-wrap:wrap}.shop-game .factory-heading>div:first-child{flex:1}.shop-game h1{font-size:23px}.shop-game #game-subtitle{max-width:260px}.shop-game .game-hud{width:100%;justify-content:space-between}.shop-game .game-hud>div{flex:1;text-align:center;padding:7px 12px}.shop-game .game-hud strong{font-size:21px}.shop-game .game-hud span{font-size:10px}
 .customer-stage{min-height:0;border-radius:17px;padding-top:max(315px,calc(185px + 28%));background:#f5f3e7}
-.shop-room{height:355px}.shop-room img{object-fit:cover;object-position:100%}
 .shop-character{top:22px;left:7%;bottom:auto;height:325px;width:auto}
 .counter-foreground{top:185px;bottom:auto;width:175%;left:-37.5%}
 .shop-arrival{top:14px;left:12px;font-size:10px;padding:6px 10px}
@@ -105,3 +99,12 @@
 .guest-card small{font-size:11px;color:#63745e}
 #return-campaign{margin-top:12px;min-height:40px}
 @media(max-width:760px){.shop-game .factory-header{flex-wrap:wrap;gap:8px}.shop-game .factory-header nav{flex-wrap:wrap;gap:8px 12px}.shop-game #invite-guest{min-height:34px}}
+
+/* Compact landscape: speak over the lower-left counter, leaving the window clear.
+   The more specific selector also wins over counter-screen.css loaded later. */
+@media (max-height:500px) and (min-aspect-ratio:1/1), (max-width:900px) and (min-aspect-ratio:1/1){
+  .shop-game[data-place=counter] .customer-stage .shop-conversation{
+    top:auto;bottom:16px;left:12px;right:auto;translate:none;
+    width:46%;max-width:420px;max-height:54%;
+  }
+}

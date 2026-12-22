@@ -1,0 +1,105 @@
+/* The strip sits inside each instrument, away from its 3D input surface. */
+.factory dialog[data-risk] .op-strip {
+  display:flex; align-items:center; gap:8px; border:1px solid #d1b984;
+  border-radius:9px; padding:7px 10px; color:#654622; background:#fff1cb;
+  font:700 13px/1.45 "Pretendard Variable",sans-serif;
+  font-variant-numeric:tabular-nums; word-break:keep-all;
+}
+.factory #surface-round .op-strip { margin:0 0 10px }
+.factory dialog[data-risk] .op-strip::before, .factory .op-light {
+  content:""; flex:none; width:10px; height:10px; border-radius:50%; background:#e5aa49;
+  box-shadow:0 0 0 1.5px #5a4931;
+}
+.factory dialog[data-risk=danger] .op-strip { color:#842f1f; background:#ffded0; border-color:#cc8066 }
+.factory dialog[data-risk=danger] .op-strip::before, .factory #operation-stop[data-status=danger] .op-light {
+  background:#ff7646;animation:op-pulse .72s ease-in-out infinite alternate;
+}
+.factory dialog[data-risk=passed] .op-strip { background:#dcecd6; color:#22513b; border-color:#92b496 }
+.factory dialog[data-risk=passed] .op-strip::before,.factory #operation-stop[data-status=ok] .op-light { background:#85be92 }
+.factory #surface-round[data-risk] #wi-back,
+.factory dialog[data-locked-result] :is(#hl-start,#hl-slow,#polish-control-action,#polish-control-assist,#pm-start,#rinse-start,#pm-assist,#rinse-assist,#ep-start,#ep-assist),
+.factory dialog[data-risk=active] :is(#hl-slow,#polish-control-assist,#pm-assist,#rinse-assist,#ep-assist),
+.factory dialog[data-risk=danger] :is(#hl-slow,#polish-control-assist,#pm-assist,#rinse-assist,#ep-assist) {display:none!important}
+.factory dialog[data-risk=passed] :is(#pm-continue,#rinse-continue,#hl-continue,#polish-control-continue,#ep-continue,#surface-round-continue) {
+  grid-column:1/-1; width:100%;
+}
+.factory #operation-stop {
+  --stop-ink:#3f372b; --stop-rim:#54402f; --stop-color:#825332;
+  width:min(440px,calc(100vw - 24px)); max-height:calc(100dvh - 24px);
+  margin:auto; border:2px solid var(--stop-ink); border-radius:19px;
+  color:var(--stop-ink); background:#fff9e9; padding:0; text-align:left;
+  overflow:auto; overscroll-behavior:contain;
+  box-shadow:0 4px #b7986e,0 6px var(--stop-ink),0 14px 40px #1d1a1538;
+  font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere;
+}
+.factory #operation-stop[open] { animation:op-enter .22s ease-out }
+.factory #operation-stop::backdrop { background:#23231e82; backdrop-filter:blur(2px) }
+.factory #operation-stop[data-status=danger] { --stop-color:#963f30 }
+.factory #operation-stop[data-status=ok] { --stop-color:#305e4f }
+.factory #operation-stop header {
+  display:flex; align-items:center; gap:10px; padding:13px 22px;
+  color:#fff6e2; background:var(--stop-color); border-bottom:2px solid var(--stop-rim);
+}
+.factory #operation-stop header b {font:400 21px/1.1 var(--lettering);-webkit-text-stroke:.025em}
+.factory #op-number {font-size:13px;margin-left:auto;font-weight:700}
+.factory .op-body { padding:18px 22px 16px }
+.factory .op-head {display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.factory #op-title { font:400 29px/1.12 var(--lettering);-webkit-text-stroke:.03em; color:var(--stop-color);margin:0;outline:none }
+.factory #operation-stop p {margin:0;font-size:14px;line-height:1.6;color:#554c3f}
+.factory #operation-stop #op-detail {font-weight:750;color:#453d32}
+.factory #operation-stop #op-tip {margin-top:4px}
+.factory .op-stock {
+  border-block:1px dashed #b7a481; margin:14px 0; padding:10px 0; font-size:13px;
+  color:#385344; font-weight:750;text-align:center;
+}
+.factory .op-options {display:grid;gap:10px}
+.factory .op-stock strong {display:block;color:#983d2b;margin-top:5px}
+.factory #operation-stop button {
+  background:#f4e7ca;color:var(--stop-ink); padding:10px 14px; border:1.6px solid var(--stop-rim);
+  border-radius:12px; box-shadow:0 2px #c8a777,0 4px var(--stop-rim); text-align:left;
+  font:400 21px/1.05 var(--lettering);-webkit-text-stroke:.025em;cursor:pointer;
+  transition:translate .12s,box-shadow .12s;
+}
+.factory #operation-stop button small {
+  display:block;margin-top:4px;font:600 12px/1.3 "Pretendard Variable",sans-serif;-webkit-text-stroke:0;
+}
+.factory #operation-stop button:focus-visible {outline:3px solid #d69231;outline-offset:3px}
+.factory #operation-stop :is(#op-retry,#op-proceed) {background:#375e50;color:#fff8e7;box-shadow:0 2px #243f35,0 4px var(--stop-ink)}
+.factory #operation-stop #op-auto { background:#edb268 }
+.factory #operation-stop #op-discard { color:#903e2c;display:flex;align-items:center;justify-content:space-between;gap:5px }
+.factory #operation-stop button:disabled {opacity:.58;cursor:not-allowed}
+.factory #operation-stop button:not(:disabled):hover {translate:0 -1px;filter:brightness(1.035)}
+.factory #operation-stop button:not(:disabled):active {translate:0 3px;box-shadow:none}
+.factory #operation-stop .op-dispose:not([hidden]) {
+  display:flex;align-items:center;justify-content:space-around;gap:8px;padding:14px 4px 0;
+  color:#986c45;font-size:24px;
+}
+.factory #operation-stop #op-wafer {
+  display:grid;place-items:center;border-radius:50%;width:74px;height:74px;padding:0;touch-action:none;cursor:grab;
+  position:relative;z-index:1;box-shadow:inset 0 0 0 4px #c0d5ca,0 3px #343637;
+  background:repeating-linear-gradient(60deg,transparent 0 14px,#3d5b6140 14px 15px),
+    repeating-linear-gradient(150deg,transparent 0 14px,#3d5b6140 14px 15px),
+    linear-gradient(130deg,#465679 12%,#82b8b1 46%,#998695 80%);
+}
+.factory #operation-stop #op-wafer:active{cursor:grabbing}
+.factory #operation-stop #op-wafer::after{content:"×";font:700 30px/1 sans-serif;color:#fff8e7;text-shadow:1px 2px #573b3b}
+.factory #operation-stop #op-bin {display:grid;justify-items:center;gap:5px;background:#eed7c2;color:#802e23}
+.factory #operation-stop #op-bin[data-over] {background:#ef9573;outline:3px dashed #a8462e;outline-offset:2px}
+.factory #operation-stop #op-cost {margin:18px 0 0;text-align:center;font-size:12px}
+.factory #operation-stop #op-error {color:#983d2b;font-size:12px;text-align:center}
+.factory #closing-operations {font-size:13px;line-height:1.45;margin:5px 0;color:#ffe0ab}
+@keyframes op-enter{from{opacity:0;transform:translateY(9px) scale(.988)}to{opacity:1;transform:none}}
+@keyframes op-pulse{from{box-shadow:0 0 0 1px #683529}to{box-shadow:0 0 0 4px #ef6c474a}}
+@media(max-height:620px),(max-width:390px){
+  .factory #operation-stop header {padding:10px 14px}
+  .factory .op-body {padding:10px 14px}
+  .factory .op-stock {margin:8px 0;padding:7px 0;font-size:12px}
+  .factory #op-title {font-size:24px}
+  .factory .op-head img {width:35px;height:35px}
+  .factory #operation-stop button {padding:8px 10px;font-size:19px}
+  .factory #operation-stop p {font-size:13px}
+  .factory #operation-stop #op-cost {margin-top:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .factory #operation-stop[open],.factory #operation-stop .op-light,.factory dialog .op-strip::before{animation:none!important}
+}

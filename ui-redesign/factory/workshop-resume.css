@@ -1,0 +1,13 @@
+.home .doors { position:relative; }
+.home #resume-workshop {
+  position:absolute; top:18px; left:var(--gutter); z-index:2;
+  min-height:44px; padding:10px 16px; border:1px solid #e0ccab; border-radius:6px;
+  background:#fffaf0; color:#583817; box-shadow:0 3px 10px #3d220f16;
+  font:700 14px/1.4 var(--text); font-variant-numeric:tabular-nums; cursor:pointer;
+}
+.home #resume-workshop:hover { background:#ffedc9; }
+.home #resume-workshop:focus-visible { outline:3px solid var(--factory); outline-offset:3px; }
+@media (max-width:820px) {
+  /* Keep the shortcut on the lower counter in the 6:5 mobile illustration. */
+  .home #resume-workshop { top:calc(100vw * 5 / 6 - 60px); }
+}

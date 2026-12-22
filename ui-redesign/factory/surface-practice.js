@@ -283,14 +283,15 @@ function createInspectionLens(field, canvas, onChange) {
   let active=null,locked=false,changed=false,tool={x:.56,y:0},held=false,space=false;
   let axis=0,angle=0,clock=null,lastPaint=-Infinity,inView=true,savedValues=null;
   let W=1,H=1,R=1,X=0,Y=0,dpr=1,dirty=true,frame=0,good=0,over=0;
-  let paused=false, windowAway=false, roundPattern=0;
+  let paused=false, windowAway=false, roundPattern=0, padHelp=false;
+  let finishGoal=80,overLimit=5;
   function contact(value){
     if(held===value)return;
     held=value;root.dataset.contact=held?pad:'lifted';
     if(held)window.CMPFeedback?.startSurfaceContact?.(pad);
     else window.CMPFeedback?.stopSurfaceContact?.();
   }
-  let ridgesLeft=3;
+  let ridgesLeft=3, surfaceRevision=0;
   let screen='inspect',origin='sample',caseNo=0,activeScene=null,targets=[];
   const freshLens=()=>({beam:{x:-.57,y:.16},mark:null,revealed:false});
   let sight=freshLens(),answer=null;
@@ -348,8 +349,19 @@ function createInspectionLens(field, canvas, onChange) {
     lens.setScene(activeScene,sight);inspectionControls();
     if(focus)(answer?wi('next'):wi('field')).focus({preventScroll:true});
   }
-  function openPolisher(reset,focus=false){
+  function openPolisher(reset,focus=false,assisted=false){
     if(reset){
+      if(isRound){
+        padHelp=assisted;delete root.dataset.coach;
+        const challenge=roundOptions?.challenge;
+        finishGoal=challenge?.finish??80;overLimit=challenge?.over??5;
+        meters.style.setProperty('--wp-goal',finishGoal+'%');
+        meters.style.setProperty('--wp-limit',overLimit+'%');
+        globalThis.CMPMiniResults?.begin(shell,'surface',{
+          live:!!roundOptions?.onContinue,wafer:roundOptions?.waferNumber,assisted,challenge,
+          retryWithHelp:()=>{if(shell.open&&locked){lift();openPolisher(true,true,true);}}
+        });
+      }
       removed.fill(0);sheen.fill(0);changed=locked=false;dirty=true;pattern=isRound?roundPattern:(pattern+1)%3;
       formWafer();axis=angle=0;pad='coarse';setRadius(.56);sight=freshLens();answer=null;
     }
@@ -376,6 +388,7 @@ function createInspectionLens(field, canvas, onChange) {
     save();
   });
   function surface(strokeFeedback=false){
+    surfaceRevision++;
     let okay=0,excess=0;
     for(const k of cells){
       const h=stock[k]-removed[k];
@@ -417,9 +430,15 @@ function createInspectionLens(field, canvas, onChange) {
       scoreText.textContent=summary;
       ridgeCount.textContent=ridgesLeft+'곳';glossValue.textContent=good+'%';damageValue.textContent=over+'%';
       meters.style.setProperty('--wp-gloss',good+'%');meters.style.setProperty('--wp-damage',over+'%');
-      meters.dataset.overLimit=String(over>5);
     }
+    meters.dataset.overLimit=String(over>overLimit);
     action.disabled=!changed&&!locked;
+    if(isRound&&!locked&&changed&&globalThis.CMPMiniResults?.watch(shell,{over,overLimit})){
+      locked=true;
+      lift();
+      showPhase();
+    }
+    if(isRound&&!locked)showToolHint();
   }
   let benchLayer;
   function drawBench(){
@@ -510,9 +529,33 @@ function createInspectionLens(field, canvas, onChange) {
     frame=0;if(screen!=='polish'||paused||windowAway||document.hidden)return;advance(now);
     if(dirty && (!held||now-lastPaint>44)){surface(held);lastPaint=now;}
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    drawBench();
-    ctx.save();ctx.translate(X,Y);ctx.rotate(angle);ctx.drawImage(skin,-R,-R,2*R,2*R);ctx.restore();
-    drawSlurry(angle,!locked,motion.matches);
+    if(isRound)globalThis.CMPMini3D?.sync('surface',shell,{
+      N,stock,removed,sheen,angle,tool,pad,held,locked,surfaceRevision,
+      high,damage,polished,radius:pads[pad].radius
+    },(type,p)=>{
+      if(type==='release'){lift();return;}
+      if(locked||paused||windowAway||document.hidden)return;
+      const inside=p&&Math.hypot(p.x,p.y)<=1;
+      if(type==='hover'){
+        if(inside&&!space&&active===null)placeOnFace(p);
+        return;
+      }
+      advance(performance.now());
+      if(type==='begin'){
+        if(!inside||active!==null||space)return;
+        placeOnFace(p);space=true;contact(true);
+      }else if(type==='move'&&space){
+        contact(inside);
+        if(inside)placeOnFace(p);
+      }
+      refresh();
+    });
+    const in3D=isRound&&field.classList.contains('mini3d-enabled');
+    if(!in3D){
+      drawBench();
+      ctx.save();ctx.translate(X,Y);ctx.rotate(angle);ctx.drawImage(skin,-R,-R,2*R,2*R);ctx.restore();
+      drawSlurry(angle,!locked,motion.matches);
+    }
     if(locked)return;
     const p=waferPoint();
     const col=Math.round((p.x+1)*(N-1)*.5),row=Math.round((p.y+1)*(N-1)*.5),k=row*N+col;
@@ -525,6 +568,8 @@ function createInspectionLens(field, canvas, onChange) {
     else if(sheen[k]>=polished)reading='마감 완료';
     const read=(held?'접촉 중 · ':'패드 들림 · ')+reading;
     if(get('read').textContent!==read)get('read').textContent=read;
+    if(padHelp)coachPad(remaining,sheen[k]);
+    if(in3D){if(inView)refresh();return;}
     const coarse=pad==='coarse',r=pads[pad].radius*R;
     const x=X+tool.x*R,y=Y+tool.y*R;
     // Only the shoe moves; the contact footprint and the measured wafer stay in place.
@@ -586,6 +631,12 @@ function createInspectionLens(field, canvas, onChange) {
   function park(p){
     if(Math.hypot(p.x,p.y)>.01)axis=Math.atan2(p.y,p.x);
     setRadius(Math.hypot(p.x,p.y));
+  }
+  // The orthographic pointer already lies inside the disk. Keep its exact
+  // position, even at the centre and at the rim. Arrow keys still use setRadius.
+  function placeOnFace(p){
+    if(p.x||p.y)axis=Math.atan2(p.y,p.x);
+    tool={x:p.x,y:p.y};
   }
   function location(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left-X)/R,y:(e.clientY-b.top-Y)/R};}
   function endStroke(){
@@ -652,19 +703,45 @@ function createInspectionLens(field, canvas, onChange) {
     else openInspection(data.origin==='personal'&&locked?'personal':'sample',true);
     return true;
   }
+  const meetsGoal=()=>ridgesLeft===0 && good>=finishGoal && over<=overLimit;
+  // Reuse the live reading under the tool. Hints never move the pad or release it.
+  function coachPad(height,finish){
+    const next=over>overLimit?'retry':meetsGoal()?'judge':ridgesLeft?'coarse':'finish';
+    if(root.dataset.coach!==next)root.dataset.coach=next;
+    let hint;
+    if(next==='retry')hint='과연마가 '+overLimit+'%를 넘었어요. '+(isRound&&roundOptions?.operation?'손을 떼고 표면을 판정하세요.':'새 웨이퍼로 다시 해 보세요.');
+    else if(next==='judge')hint='손을 떼고 표면 판정하기를 누르세요.';
+    else if(next!==pad)hint=next==='coarse'?'굵은 패드로 주황색 돌출부부터 깎아요.':'돌출부가 사라졌어요. 마감 패드로 바꿔요.';
+    else if(pad==='coarse')hint=height>high?'주황색 위에서만 살짝 눌러요.':held?'지금 손을 떼세요.':'주황색 돌출부로 옮겨요.';
+    else if(height<-.65||finish>=polished)hint='손을 떼고 아직 마감하지 않은 곳으로 옮겨요.';
+    else hint='눌러서 마감해요. 초록색이 되면 옆으로 옮겨요.';
+    if(get('hint').textContent!==hint)get('hint').textContent=hint;
+  }
+  function showToolHint(){
+    if(padHelp)return;
+    const hint=pad==='finish'?'누른 채 중심에서 가장자리로 천천히 옮겨 보세요.':
+      isRound&&changed&&!ridgesLeft?'돌출부를 모두 깎았어요. 마감 패드로 바꿔 보세요.':
+      '돌출부를 누르고, 평평해지면 손을 떼세요.';
+    if(get('hint').textContent!==hint)get('hint').textContent=hint;
+  }
   function showPhase(){
     field.disabled=locked;action.disabled=!changed;
     root.dataset.tool=pad;root.dataset.contact=held?pad:'lifted';
     action.textContent=locked?'연마한 표면 보기':'가공 끝내고 검사';
     wi('back').textContent=locked?'새 웨이퍼 연마':'예제로 돌아가기';
     for(const id of Object.keys(pads)){get(id).disabled=locked;get(id).setAttribute('aria-pressed',String(id===pad));}
-    const goal='돌출부 제거 · 마감 80% 이상 · 과연마 5% 이하';
+    const goal='돌출부 제거 · 마감 '+finishGoal+'% 이상 · 과연마 '+overLimit+'% 이하';
     get('phase').textContent=locked?'측정 완료':goal;
-    get('hint').textContent=locked?(over>5?'과연마 면적이 기준을 넘었어요.':ridgesLeft?'줄무늬 돌출부가 남아 있어요.':good>=80?'표면 가공 목표를 달성했어요.':'마감 면적이 부족해요.'):(pad==='coarse'?'돌출부가 오면 꾹 누르고, 평평한 면이 오면 떼세요.':'누른 채 중심에서 가장자리로 천천히 옮겨 보세요.');
+    if(locked)get('hint').textContent=over>overLimit?'과연마 면적이 기준을 넘었어요.':ridgesLeft?'돌출부가 남아 있어요.':good>=finishGoal?'표면 가공 목표를 달성했어요.':'마감 면적이 부족해요.';
+    else showToolHint();
     if(locked)get('read').textContent=goal;
     if(isRound){
-      const won=locked && ridgesLeft===0 && good>=80 && over<=5;
+      const won=locked && meetsGoal();
       shell.dataset.phase=locked?(won?'success':'failed'):'active';
+      if(locked){
+        delete root.dataset.coach;
+        globalThis.CMPMiniResults?.complete(shell,'surface',{phase:won?'success':'failed',good,over,ridgesLeft,assisted:padHelp,overLimit,finishGoal});
+      }
       shell.querySelector('#surface-round-continue').hidden=!won;
       action.textContent='표면 판정하기';action.hidden=locked;
       wi('back').textContent='새 웨이퍼로 다시 하기';
@@ -679,11 +756,13 @@ function createInspectionLens(field, canvas, onChange) {
     pad=id;window.CMPFeedback?.play('pad-latch');showPhase();refresh();save();
   });
   field.addEventListener('pointerdown',e=>{
+    if(field.classList.contains('mini3d-enabled'))return;
     if(locked||active!==null||space||!e.isPrimary||e.button!==0)return;
     const p=location(e);if(Math.hypot(p.x,p.y)>1)return;
     advance(performance.now());park(p);active=e.pointerId;field.setPointerCapture(active);contact(true);refresh();
   });
   field.addEventListener('pointermove',e=>{
+    if(field.classList.contains('mini3d-enabled'))return;
     if(locked||space)return;
     const p=location(e),inside=Math.hypot(p.x,p.y)<=1;
     if(active===e.pointerId){
@@ -740,10 +819,10 @@ function createInspectionLens(field, canvas, onChange) {
   }
   return {
     resume() { paused=false;syncPractice(readPractice()); if (screen === 'polish') resize(); else lens.draw(); },
-    startRound(waferNumber) {
+    startRound(waferNumber,assisted=false) {
       paused=false;windowAway=false;cancelTools();
       roundPattern=(waferNumber-1)%3;
-      openPolisher(true,true);
+      openPolisher(true,true,assisted);
     },
     enter(mode) {
       if(mode==='polish')openPolisher(false,true);
@@ -853,12 +932,12 @@ function createInspectionLens(field, canvas, onChange) {
     roundOptions={...options,opener:options.opener||document.activeElement};
     const paid=typeof options.onContinue==='function';
     const waferNumber=Number.isSafeInteger(options.waferNumber)&&options.waferNumber>0?options.waferNumber:1;
-    roundNav.title.textContent=paid?waferNumber+'번 웨이퍼 · 표면 가공':'표면 가공 연습';
+    roundNav.title.textContent=paid?waferNumber+'번 웨이퍼 · 표면 가공':'표면 가공';
     roundNav.back.textContent=paid?'작업대로':options.practiceLabel||'종목 선택으로';
     roundContinue.textContent=paid?options.continueLabel||'연마 시작':roundNav.back.textContent;
     roundShell.showModal();
     if(!roundPractice)roundPractice=mountPractice(roundShell,true);
-    roundPractice.startRound(waferNumber);
+    roundPractice.startRound(waferNumber,options.padHelp===true);
     return true;
   }
   function dismissPractice() {

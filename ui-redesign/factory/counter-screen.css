@@ -7,23 +7,77 @@
   margin: 0; background: #fff1cf; color: #694324;
 }
 .shop-game[data-place=counter] .customer-stage {
-  --desk-line: 76%;
+  --desk-line: 78.5%;
+  --room-width: max(100%, 137dvh);
+  --room-height: 100%;
+  --room-x: 50%;
   position: relative; width: 100%; height: 100vh; height: 100dvh;
   min-height: 0; margin: 0; padding: 0; overflow: hidden;
-  border: 0; border-radius: 0; box-shadow: none;
+  border: 0; border-radius: 0; box-shadow: none; background: #a46b42;
 }
-.customer-stage .shop-room { inset: 0; height: auto; }
-.customer-stage .shop-room img { object-fit: cover; object-position: center; }
+.customer-stage { --room-art: url("./media/counter-art/counter-garden.png"); }
+body[data-daylight=evening] .customer-stage { --room-art: url("./media/counter-art/counter-sunset.png"); }
+/* Paint the same full scene behind the customer and clip its desk in front.
+   Both drawings share the back edge of the counter at row 679 of 941. */
+.customer-stage .shop-room, .customer-stage::before {
+  position: absolute; inset: 0 0 auto; width: 100%; height: var(--room-height);
+  background: var(--room-art) var(--room-x) top / var(--room-width) 100% no-repeat;
+}
+.customer-stage::before {
+  content: ""; z-index: 3; pointer-events: none;
+  clip-path: inset(72.22% 0 0);
+}
+.customer-stage .shop-figure { filter: drop-shadow(-3px 3px 1px #63351220); }
+body[data-daylight=evening] .customer-stage .shop-figure {
+  filter: sepia(.13) saturate(1.05) brightness(.95) drop-shadow(-4px 4px 1px #5229133d);
+}
+.customer-stage .shipper-prop { filter: drop-shadow(-6px 4px 2px #582a1970); }
+.workshop-sign, .workshop-orders {
+  display: none; position: absolute; pointer-events: none; user-select: none;
+}
+body[data-workshop-stage] .workshop-sign {
+  --ink: #423c29; --disk: #bdc68e;
+  display: block; width: min(21vw, 36dvh); top: 5%; left: 50%;
+  transform: translateX(-50%) rotate(-2deg);
+  filter: drop-shadow(-3px 5px 1px #52341140);
+}
+.workshop-sign :is(.sign-enamel, .sign-lab), .workshop-orders .order-extra { display: none; }
+body:is([data-workshop-stage="3"],[data-workshop-stage="5"],[data-workshop-stage="7"]) .workshop-orders {
+  --file: #bb814e;
+  display: block; left: 52%; top: 38%; width: 10%; translate: 0 -92%;
+  filter: drop-shadow(0 2px 1px #493c2b40);
+}
+body:is([data-workshop-stage="5"],[data-workshop-stage="7"]) {
+  & .workshop-sign {
+    --ink: #fff2ca; --disk: #8da584; --inlay: #eabd71; --enamel: #335a4d;
+    transform: translateX(-50%);
+  }
+  & .sign-wood { display: none; }
+  & .sign-enamel, & .order-extra { display: inline; }
+  & .workshop-orders { --file: #4e715e; }
+}
+body[data-workshop-stage="7"] {
+  & .workshop-sign {
+    --ink: #214f51; --disk: #7ad5cc; --inlay: #528a82; --enamel: #fffff4;
+    filter: drop-shadow(0 5px 1px #41362147) drop-shadow(0 0 12px #c4fff2);
+  }
+  & .sign-shop { display: none; }
+  & .sign-lab { display: inline; }
+  & .workshop-orders { --file: #4e8081; }
+}
+.customer-stage:is([data-handover=true],[data-delivered=true]) .workshop-orders { display: none; }
 .customer-stage .counter-foreground {
   top: var(--desk-line); bottom: auto; left: 50%;
-  width: max(103%, 150dvh); transform: translate(-50%, -38%);
+  width: max(103%, 150dvh); aspect-ratio: 3 / 1; transform: translate(-50%, -38%);
 }
 .customer-stage .shop-character {
-  top: auto; bottom: 6%; left: clamp(3%, 12vw, 15%); height: 84%; width: auto;
-  max-width: 44%; aspect-ratio: 2/3;
+  /* Keep a 2:3 sheet frame clear of the wallet, even in short landscape views. */
+  top: auto; bottom: 6%; left: clamp(3%, 12vw, 15%); width: auto;
+  height: min(84%, 66vw, calc(94% - max(66px, env(safe-area-inset-top) + 54px)));
+  max-width: none; aspect-ratio: 2/3;
 }
 .shop-game .customer-stage .shop-conversation {
-  position: absolute; right: 5%; top: 47%; translate: 0 -50%;
+  position: absolute; right: 5%; top: clamp(50%, 59% - 40px, 54%); translate: 0 -50%;
   width: min(46%, 740px); margin: 0; max-width: none; min-height: 0;
   max-height: 62%; padding: 4px 6px 8px 12px; overflow-y: auto;
   overscroll-behavior: contain; scrollbar-width: thin;
@@ -110,13 +164,34 @@
 }
 .settings-records #inspection-screen { overflow-x: auto; }
 
+@media (min-aspect-ratio: 8/5) {
+  .customer-stage .shop-character { left: min(15.5vw, 12vw + 7dvh); }
+}
+@media (min-aspect-ratio: 2/1) {
+  .shop-game[data-place=counter] .customer-stage { --room-height: 108.5%; --desk-line: 85%; }
+  .shop-game .customer-stage .shop-conversation { top: 49%; }
+}
+@media (1/1 < aspect-ratio <= 11/10) {
+  .customer-stage .shop-character { left: 6%; }
+}
 @media (max-aspect-ratio: 1/1) {
-  .shop-game[data-place=counter] .customer-stage { --desk-line: 52%; background: #c19c73; }
-  .customer-stage .shop-room { bottom: 42%; }
-  .customer-stage .shop-room img { object-position: 58% center; }
+  .shop-game[data-place=counter] .customer-stage {
+    --desk-line: 51%; --room-height: 65%; --room-width: max(100%, 105dvh); --room-x: 75%;
+  }
+  /* Extend the drawer front below the desk for the portrait dialogue area. */
+  .customer-stage::after {
+    content: ""; position: absolute; pointer-events: none; z-index: 3; inset: 0;
+    background: var(--room-art) center bottom / 365% 311% no-repeat; clip-path: inset(55% 0 0);
+  }
+  body[data-workshop-stage] .workshop-sign { left: 18%; top: max(58px, 7dvh); width: min(30vw, 14dvh); }
+  body[data-workshop-stage] .customer-stage .workshop-orders { width: min(10%, 31vw); }
+  .shop-game .customer-stage:has(#growth-order-choice:not([hidden])) .shop-conversation {
+    bottom: max(132px, calc(120px + env(safe-area-inset-bottom)));
+  }
   .customer-stage .counter-foreground { width: max(175%, 185dvh); }
   .customer-stage .shop-character {
-    top: 3%; bottom: auto; left: 10%; height: 59%; width: auto; max-width: none;
+    top: max(66px, env(safe-area-inset-top) + 54px); bottom: auto;
+    left: 50%; translate: -50% 0; height: min(54%, 138vw);
   }
   .shop-game .customer-stage .shop-conversation {
     top: auto; bottom: max(92px, calc(80px + env(safe-area-inset-bottom)));
@@ -132,7 +207,10 @@
   .factory .customer-stage .received-shipper { left: 50%; margin-left: -16vw; width: clamp(110px, 29vw, 180px); }
   .shop-game .customer-stage[data-handover=true] .shop-conversation { bottom: max(18px, env(safe-area-inset-bottom)); max-height: 36%; }
 }
-@media (min-aspect-ratio: 1/1) and (max-height: 580px) {
+@media (max-width: 359px) and (max-aspect-ratio: 1/1) {
+  .customer-stage .shop-character { top: 82px; }
+}
+@media (aspect-ratio > 1/1) and (max-height: 580px) {
   .shop-game .customer-stage .shop-conversation { top: 44%; max-height: 59%; }
   .customer-stage .shop-character { left: 13%; }
   .shop-game .customer-stage .shop-bubble { padding: 8px 14px 2px; }

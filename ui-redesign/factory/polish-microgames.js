@@ -8,15 +8,15 @@
 
   const controls = {
     slurry: {
-      name: '슬러리 C 밸브', instruction: '밸브를 밀어 실제 유량을 빗금 구간에 머물게 하세요. 밸브를 움직여도 유량은 한 박자 늦게 따라와요.',
+      name: '슬러리 공급', instruction: '밸브를 밀어 실제 유량을 빗금 구간에 머물게 하세요. 밸브를 움직여도 유량은 한 박자 늦게 따라와요.',
       gesture: '밸브를 좌우로 드래그 · ← → 미세 조절', duration: 12
     },
     condition: {
-      name: '컨디셔너 스윕', instruction: '색이 남은 고리를 누르고 있으면 회전하는 자국이 헤드 밑을 지나요. 짙은 자국은 두세 번 지나가야 결이 살아나요.',
+      name: '패드 컨디셔닝', instruction: '색이 남은 고리를 누르고 있으면 회전하는 자국이 컨디셔닝 디스크 밑을 지나요. 짙은 자국은 두세 번 지나가야 결이 살아나요.',
       gesture: '패드를 누른 채 드래그 · Space로 접촉 전환, ← → 이동', duration: 18
     },
     rotation: {
-      name: '회전 템포 다이얼', instruction: '다이얼을 돌려 두 램프가 깜박이는 간격을 맞추세요. 같은 빠르기로 두 바퀴를 돌면 돼요.',
+      name: '회전 조절', instruction: '다이얼을 돌려 두 램프가 깜박이는 간격을 맞추세요. 같은 빠르기로 두 바퀴를 돌면 돼요.',
       gesture: '다이얼을 돌려서 조절 · ← 느리게 / → 빠르게', duration: 15
     }
   };
@@ -29,10 +29,10 @@
   const knobX = 285, knobY = 114;
   const tau = 2 * Math.PI;
 
-  function conditioningZones(seed) {
+  function conditioningZones(seed,work) {
     // Rotate the same workload through five radii and eight angular positions.
     return [0, 2, 5].map((start, i) => {
-      const passes = i + 1;
+      const passes = work?.[i]??i+1;
       return {
         ring: (seed + 2 * i) % ringCount,
         start: (3 * seed + start) % sectorCount,
@@ -41,7 +41,7 @@
     }).sort((a, b) => a.ring - b.ring);
   }
 
-  function createRound(kind, waferNumber = 1, assisted = false, input = {}) {
+  function createRound(kind, waferNumber = 1, assisted = false, input = {},level=null) {
     if (!Object.hasOwn(controls, kind)) throw new RangeError('Unknown workshop activity');
     const waferIndex = Number.isSafeInteger(waferNumber) && waferNumber > 0 ? waferNumber - 1 : 0;
     const sample = waferIndex % 5;
@@ -53,10 +53,13 @@
       kind, assisted, elapsed: 0, remainder: 0, phase: 'active', interacted: false, contact: false,
       control: initial, actual: initial, recipePct, target,
       stable: 0, revolutions: 0, referenceTurns: 0,
-      timeLimit: assisted ? Infinity : controls[kind].duration
+      timeLimit: assisted ? Infinity : kind==='condition'&&level?level.limit:controls[kind].duration,
+      window: assisted?null:kind==='rotation'?level?.rotation:level?.flow,
+      shift: assisted||kind==='condition'?0:level?.shift??0, shifted:false,needsCorrection:false,
+      shiftSign:waferIndex%2?-1:1
     };
     if (kind === 'condition') {
-      round.zones = conditioningZones(waferIndex % (ringCount * sectorCount));
+      round.zones = conditioningZones(waferIndex % (ringCount * sectorCount),level?.passes);
       round.lastContactWindow = Array(ringCount).fill(-1);
     }
     return round;
@@ -65,9 +68,16 @@
     if (r.phase !== 'active' || !Number.isFinite(value)) return;
     r.control = clamp(value);
     r.interacted = true;
+    if(r.shifted)r.needsCorrection=Math.abs((r.kind==='slurry'?r.control:periodFor(r.control))-r.target)>tolerance(r);
   }
   function tolerance(r) {
+    if(r.window!=null)return r.window;
     return r.kind === 'rotation' ? (r.assisted ? 0.15 : 0.085) : (r.assisted ? 0.065 : 0.035);
+  }
+  function rotationFeedback(r) {
+    const period=periodFor(r.actual),error=period-r.target;
+    // A continuous phase difference emulates a sampled pattern without high-frequency flashes.
+    return {drift:r.revolutions-r.referenceTurns,direction:Math.abs(error)<=tolerance(r)?'matched':error>0?'slow':'fast',referenceLit:r.referenceTurns%1<.22,actualLit:r.revolutions%1<.22};
   }
   function sweep(r, dt) {
     r.revolutions += dt / 1.15;
@@ -105,7 +115,12 @@
         }
         const unit = r.kind === 'slurry' ? tick : tick / value;
         r.stable = aligned ? r.stable + unit : 0;
-        if (r.stable >= (r.kind === 'slurry' ? 1.15 : 2)) r.phase = 'success';
+        // A one-off movement of the game control, never the recipe or the CMP model.
+        if(r.shift&&!r.shifted&&r.stable>=(r.kind==='slurry'?.45:.4)){
+          const candidate=r.control+r.shiftSign*r.shift;
+          r.control=candidate<0||candidate>1?r.control-r.shiftSign*r.shift:candidate;
+          r.shifted=true;r.needsCorrection=true;r.stable=0;
+        }else if(r.stable >= (r.kind === 'slurry' ? 1.15 : 2)) r.phase = 'success';
       }
       if (r.phase === 'active' && r.elapsed + 1e-8 >= r.timeLimit) r.phase = 'timeout';
     }
@@ -246,12 +261,19 @@
         row.lastElementChild.textContent=`${completed}/${zone.passes}회`;
       }
     }
-    const readout=`복구 ${repaired}/${r.zones.length}곳 · 헤드 위치 ${ringNames[selected]}`;
+    const readout=`복구 ${repaired}/${r.zones.length}곳 · 디스크 위치 ${ringNames[selected]}`;
     if(elements.readout.textContent!==readout)elements.readout.textContent=readout;
     return workDone/workTotal;
   }
   function render() {
+    if(round?.phase==='active')globalThis.CMPMiniResults?.watch(dialog,round);
     const r = round;
+    globalThis.CMPMini3D?.sync(r.kind,dialog,r,(type,value)=>{
+      if(phase!=='active'||paused||document.hidden)return;
+      if(type==='release'){round.contact=false;render();return;}
+      if(Number.isFinite(value))setControl(round,value);
+      round.contact=round.kind==='condition';render();
+    });
     let progress;
     if (r.kind === 'slurry') {
       const x = 183 + 170*r.actual, low = r.target-tolerance(r), high = r.target+tolerance(r);
@@ -260,7 +282,7 @@
       translate(parts.flow,x); translate(parts['flow-tip'],x);
       translate(parts.valve,164+190*r.control);
       parts.stream.setAttribute('stroke-width',1.1 + 4*r.actual);
-      elements.readout.textContent = `유량 ${Math.round(flowPercent(r.actual))}% · 설정 ${r.recipePct}%`;
+      elements.readout.textContent = `실제 ${flowPercent(r.actual).toFixed(1)}% · 목표 ${r.recipePct}%`;
       progress = clamp(r.stable / 1.15);
     } else if (r.kind === 'condition') {
       progress=renderCondition(r);
@@ -273,6 +295,15 @@
       progress=clamp(r.stable/2);
     }
     elements.progress.style.width=(phase==='success' ? 100 : progress*100)+'%';
+    const correcting=phase==='active'&&r.needsCorrection;
+    dialog.toggleAttribute('data-adjust',!!r.shift&&(phase==='ready'||phase==='active'));
+    dialog.toggleAttribute('data-correcting',correcting);
+    if(r.shift&&(phase==='ready'||phase==='active')){
+      const tool=r.kind==='slurry'?'밸브':'다이얼';
+      const low=r.kind==='slurry'?r.control<r.target:periodFor(r.control)>r.target;
+      hint(correcting?tool+' 밀림 · '+(low?'오른쪽으로 →':'← 왼쪽으로')+' 다시 맞춰요':
+        r.shifted?'다시 맞췄어요. 그대로 유지하세요.':tool+(r.kind==='slurry'?'가':'이')+' 한 번 밀려요. 다시 맞춰 유지하세요.');
+    }
     elements.time.textContent=r.assisted?'시간 제한 없음':`남은 시간 ${Math.ceil(Math.max(0,r.timeLimit-r.elapsed-1e-8))}초`;
   }
   function release() {
@@ -286,19 +317,20 @@
   }
   function updatePhase(value) {
     phase=value;dialog.dataset.phase=value;
+    globalThis.CMPMiniResults?.complete(dialog,round.kind,round);
     dialog.dataset.assisted=String(round.assisted);
     const active=value==='active', won=value==='success';
     if(!active){ stop();release(); }
     elements.start.hidden=active;
     elements.start.textContent=value==='ready'?'조작 시작':'다시 도전';
-    elements.assist.hidden=won || round.assisted;
+    elements.assist.hidden=won || round.assisted || !!(active&&options.onContinue&&options.challenge);
     elements.continue.disabled=typeof options.onContinue==='function' && !won;
     stage.setAttribute('aria-disabled',String(!active));
     stage.tabIndex=active?0:-1;
     if(won){
       hint({slurry:'유량이 안정됐어요.',condition:'세 구간 모두 패드 결이 살아났어요.',rotation:'두 바퀴의 회전 간격이 맞았어요.'}[round.kind]);
     }else if(value==='timeout')hint('시간이 다 됐어요. 다시 도전할 수 있어요.');
-    else if(active)hint({slurry:'밸브를 움직이고 실제 유량이 따라올 때까지 기다리세요.',condition:'한 구간이 초록색으로 돌아오면 다음 고리로 옮겨요.',rotation:'오른쪽으로 돌리면 한 바퀴 걸리는 시간이 짧아져요.'}[round.kind]);
+    else if(active)hint({slurry:'설정과 실제 유량이 모두 띠 안에 있어야 해요.',condition:'색이 다 사라지면 다음 고리로 옮겨요.',rotation:'속도를 높이면 한 바퀴에 걸리는 시간이 줄어요.'}[round.kind]);
     else hint('준비되면 시작하세요.');
     render();
     // Keep the surface focused on success. Releasing a held key must not activate a paid button.
@@ -311,7 +343,7 @@
     frame=0;
     if(!dialog.open || paused || document.hidden || phase!=='active')return;
     const turns=Math.floor(round.revolutions), ref=Math.floor(round.referenceTurns);
-    if(last!==null)advanceRound(round,(now-last)/1000);
+    if(last!==null)advanceRound(round,Math.min(.15,(now-last)/1000));
     last=now;
     if(round.kind==='rotation'){
       if(Math.floor(round.referenceTurns)!==ref)window.CMPFeedback?.play('tempo-reference');
@@ -323,7 +355,8 @@
   function start(easy) {
     release();stop();
     window.CMPFeedback?.unlock();
-    round=createRound(options.kind, options.waferNumber,easy, options.input);
+    round=createRound(options.kind,options.waferNumber,easy,options.input,options.challenge);
+    globalThis.CMPMiniResults?.begin(dialog,round.kind,{live:!!options.onContinue,wafer:options.waferNumber,assisted:easy,challenge:options.challenge});
     paused=document.hidden;
     updatePhase('active');stage.focus({preventScroll:true});schedule();
   }
@@ -429,7 +462,7 @@
       options.waferNumber=++practicePad;
     }
     const {kind,waferNumber,onContinue}=options;
-    round=createRound(kind,waferNumber,false,options.input);
+    round=createRound(kind,waferNumber,false,options.input,options.challenge);
     dialog.dataset.kind=kind;
     elements.wafer.textContent=onContinue && Number.isSafeInteger(waferNumber) ? waferNumber+'번 웨이퍼' : '작업대 연습';
     elements.title.textContent=controls[kind].name;
@@ -447,7 +480,8 @@
         `<li data-condition-zone data-ring="${zone.ring}" data-passes="${zone.passes}"><span>${ringNames[zone.ring]}</span><b></b></li>`).join('');
       parts.zoneRows=Array.from(zonesList.children);
     }
+    globalThis.CMPMiniResults?.prepare(dialog,kind,{live:!!onContinue,challenge:options.challenge});
     dialog.showModal();updatePhase('ready');elements.start.focus({preventScroll:true});
   }
-  return Object.freeze({open,close:()=>finish(false),createRound,setControl,advanceRound,periodFor});
+  return Object.freeze({open,close:()=>finish(false),createRound,setControl,advanceRound,periodFor,rotationFeedback,tolerance});
 });

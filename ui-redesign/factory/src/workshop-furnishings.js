@@ -23,8 +23,13 @@ export function createFurnishings(){
   for(let i=0;i<3;i++){part(control,[1.8,.10,.03],[-3.25,2.87-i*.25,-7.54],steel);part(control,[1.3-i*.25,.10,.04],[-3.5,2.87-i*.25,-7.51],led);}
   part(control,[17.9,.055,.09],[0,-.93,4.77],led);
 
+  const meter=group('metrology',[5.0,-.915,1.65]);
+  part(meter,[1.25,.12,1.0],[0,.07,0],steel);part(meter,[1.1,.72,.6],[0,.47,-.1],cream);
+  part(meter,[.82,.4,.04],[0,.53,.22],rubber);part(meter,[.65,.06,.03],[-.02,.55,.25],led);
+  part(meter,[.45,.04,.03],[-.12,.42,.25],amber);cylinder(meter,.13,.12,[.35,.12,.3],green);
+  label(meter,'SCAN +1',[0,.89,-.08],1.05);
   const highlight=new THREE.Box3Helper(new THREE.Box3(),0xd5af6b);highlight.material.transparent=true;highlight.material.depthTest=false;highlight.renderOrder=10;root.add(highlight);highlight.visible=false;
-  let settings={environment:0,care:0,pad:0,endpoint:0,decor:[]};
+  let settings={environment:0,care:0,pad:0,endpoint:0,metrology:0,decor:[]};
   const slots={
     air:['shop_environment',[3.1,3.1,-7.65],1.05],
     tools:['shop_care_1',[-7.1,-.915,-.3],1.05],station:['shop_care_2',[-7.1,-.915,-.3],1.05],
@@ -43,7 +48,7 @@ export function createFurnishings(){
   });
   function update(next){
     settings={...settings,...next};
-    const shown={air:settings.environment>=1,isolation:settings.environment>=2,control:settings.environment>=3,tools:settings.care===1,station:settings.care===2,pad1:settings.pad===1,pad2:settings.pad===2,endpoint1:settings.endpoint===1,endpoint2:settings.endpoint===2};
+    const shown={metrology:settings.metrology===1,air:settings.environment>=1,isolation:settings.environment>=2,control:settings.environment>=3,tools:settings.care===1,station:settings.care===2,pad1:settings.pad===1,pad2:settings.pad===2,endpoint1:settings.endpoint===1,endpoint2:settings.endpoint===2};
     for(const [key,g]of Object.entries(groups)){g.visible=Object.hasOwn(shown,key)?shown[key]:(settings.decor||[]).includes(key);g.position.copy(g.userData.home);g.traverse(o=>{if(o.userData.isLed)o.material.color.setHex(0x96e0c2);});}
     highlight.visible=false;
   }

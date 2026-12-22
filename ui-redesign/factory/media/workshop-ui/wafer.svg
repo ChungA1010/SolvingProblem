@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><title>웨이퍼</title>
+<defs>
+
+</defs>
+<g fill="#40372a" stroke="#382f28" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-14 32 32)">
+<circle cx="32" cy="34" r="24" fill="#40574f"/><circle cx="32" cy="31" r="24" fill="#9eafc5"/>
+<g stroke="#384a49" fill="none" stroke-width="1.4" opacity=".78"><path d="M17 13v36M27 8v46M37 8v46M47 13v36M14 16h36M9 26h46M9 36h46M14 46h36"/></g>
+
+<path d="M28 54l4-4 4 4" fill="#35473d"/>
+<path d="M7 29Q-4 41 10 43C38 48 75 24 57 22" fill="none" stroke-width="4.5"/>
+<path d="M7 29Q-4 41 10 43C38 48 75 24 57 22" fill="none" stroke="#ffdb82" stroke-width="2"/>
+</g></g></svg>

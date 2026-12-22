@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><title>장비 상점</title>
+<defs>
+
+</defs>
+<g fill="#40372a" stroke="#382f28" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"><rect x="10" y="25" width="44" height="32" rx="2" fill="#ffebc5"/><path d="M34 57V36h13v21M16 37h12v12H16Z" fill="#83bfbe" stroke-width="2.3"/>
+<path d="M12 10h40l8 13v3q-7 11-14 1-7 10-14 0-7 10-14 0-7 10-14 0v-4Z" fill="#e7794b"/>
+<path d="M21 11h11v15q-7 10-14 0Zm21 0h9l8 12v3q-7 9-13 0Z" fill="#ffedbc" stroke-width="1.7"/><path d="M5 58h54" stroke-width="4"/></g></svg>

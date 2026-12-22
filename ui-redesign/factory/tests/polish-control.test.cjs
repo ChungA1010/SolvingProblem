@@ -1,6 +1,19 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {createRound, advanceRound} = require('../polish-control.js');
+const {pressurePreview} = require('../polish-control.js');
+
+test('pressure preview matches the future target without advancing or changing the round',()=>{
+ for(let pattern=0;pattern<6;pattern++)for(const elapsed of [0,2,4]){
+  const r={...createRound(pattern*1.43),elapsed},before=JSON.stringify(r),preview=pressurePreview(r);
+  for(const point of preview.points){
+   const later=advanceRound({...r,stable:0},point.after,false);
+   if(point.after>0)assert.ok(Math.abs(point.target-later.target)<1e-8);
+  }
+  assert.equal(JSON.stringify(r),before);assert.equal(preview.points.at(-1).after,1.2);
+ }
+ const help=pressurePreview(createRound(2,true));assert.equal(help.direction,'fixed');assert.ok(help.points.every(p=>p.target===.52));
+});
 
 test('leaving the pressure control alone times out without any extra ticks after the result', () => {
   const initial = createRound();
@@ -56,4 +69,27 @@ test('slow calibration offers a fixed wider target without succeeding passively 
     assert.equal(state.phase,'success');
     assert.equal(state.stable,1.5);
   }
+});
+
+test('blind repeated tapping at 100/200/300 ms cannot accumulate a win across patterns and phase offsets',()=>{
+  for(const interval of [.1,.2,.3]){
+    let wins=0;
+    for(let sample=0;sample<500;sample++){
+      let r=createRound((sample%6)*1.43),offset=sample/500*interval*2;
+      for(let frame=0;frame<1440&&r.phase==='active';frame++)r=advanceRound(r,1/120,Math.floor((frame/120+offset)/interval)%2===0);
+      if(r.phase==='success')wins++;
+    }
+    assert.equal(wins,0,'blind interval '+interval);
+  }
+});
+test('a player responding 250 ms late can still track every ordinary pattern',()=>{
+ for(let pattern=0;pattern<6;pattern++){
+   let r=createRound(pattern*1.43),history=[];
+   for(let frame=0;frame<1440&&r.phase==='active';frame++){
+     history.push(r);const read=history[Math.max(0,history.length-31)];
+     r=advanceRound(r,1/120,read.pressure+read.speed*.12<read.target);
+   }
+   assert.equal(r.phase,'success','pattern '+pattern);
+   assert.ok(Math.abs(r.insideTime+r.aboveTime+r.belowTime-r.elapsed)<1e-8);
+ }
 });

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><title>슬러리</title>
+<defs>
+
+</defs>
+<g fill="#40372a" stroke="#382f28" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(8 32 32)"><path d="M23 12h18v16l15 22q5 9-6 9H14q-10 0-6-9l15-22Z" fill="#e3f0df"/><path d="M18 38q5-4 14 0t13 0l9 13q4 6-4 6H14q-6 0-4-5Z" fill="#83bfbe" stroke-width="2"/>
+<rect x="19" y="5" width="26" height="9" rx="3" fill="#efb75b"/>
+<path d="M35 22h5M35 28h6M38 34h6" stroke-width="2"/>
+<circle cx="32" cy="50" r="3" fill="#fff6c8" stroke-width="1.5"/><circle cx="39" cy="45" r="2" fill="#fff6c8" stroke-width="1.3"/></g></g></svg>

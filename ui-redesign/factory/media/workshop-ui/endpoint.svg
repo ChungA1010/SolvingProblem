@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 76">
+  <title>종점 검출 신호</title>
+  <ellipse cx="48" cy="67" rx="31" ry="3" fill="#324d4126"/>
+  <g stroke="#263f39" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M39 52h18v9l8 4H31l8-4Z" fill="#8aa799"/>
+    <rect x="10" y="9" width="76" height="48" rx="7" fill="#9bb9a8"/>
+    <rect x="15" y="14" width="56" height="38" rx="3" fill="#24423d"/>
+    <path d="M26 16v34m11-34v34m11-34v34m11-34v34M17 25h52M17 43h52" fill="none" stroke="#43665a" stroke-width="1"/>
+    <path d="M17 35h52" stroke="#f7c375" stroke-dasharray="3 4" stroke-width="1.6"/>
+    <path d="m19 24 7-2 6 6 5-4 6 1 7 18 7-2 9 2" fill="none" stroke="#b2ecc4" stroke-width="2.6"/>
+    <circle cx="50" cy="43" r="3" fill="#fac26c" stroke="#ffedb8" stroke-width="1.2"/>
+    <circle cx="78" cy="22" r="4" fill="#f2b662" stroke-width="1.6"/>
+    <path d="M76 35h4m-4 6h4" stroke-width="2"/>
+  </g>
+</svg>

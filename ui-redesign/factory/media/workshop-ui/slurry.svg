@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 76">
+  <title>슬러리 유량 밸브</title>
+  <ellipse cx="47" cy="68" rx="29" ry="3" fill="#324d4126"/>
+  <g stroke="#263f39" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 14h31v42q0 7-7 7H25q-7 0-7-7Z" fill="#fffbea"/>
+    <path d="M20 36q6-4 13 0t14 0v19q0 6-6 6H26q-6 0-6-6Z" fill="#78b8b5" stroke="none"/>
+    <path d="M46 23h-8m8 7h-5m5 7h-8m8 7h-5m5 7h-8" stroke-width="1.6"/>
+    <rect x="15" y="9" width="37" height="9" rx="3" fill="#5c8877"/>
+    <path d="M49 31h22q8 0 8 8v7h-9v-6H49Z" fill="#acbfb5"/>
+    <path d="M57 31V20h7v11" fill="#d1d6bc"/>
+    <rect x="49" y="16" width="23" height="7" rx="3" transform="rotate(-10 61 20)" fill="#f5bb62"/>
+    <path d="M75 51c-2 4-6 7-6 10 0 8 12 8 12 0 0-3-4-6-6-10Z" fill="#67b5c0"/>
+    <path d="M60 48h6l-3-3m3 3-3 3" fill="none" stroke-width="1.8"/>
+    <circle cx="28" cy="51" r="3" fill="#fff5c8" stroke-width="1.4"/>
+    <circle cx="33" cy="42" r="1.5" fill="#fff5c8" stroke-width="1"/>
+  </g>
+</svg>

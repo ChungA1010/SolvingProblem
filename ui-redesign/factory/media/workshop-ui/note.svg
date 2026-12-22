@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><title>의뢰서</title>
+<defs>
+
+</defs>
+<g fill="#40372a" stroke="#382f28" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-9 32 32)"><rect x="10" y="8" width="43" height="51" rx="5" fill="#d5935c"/>
+<path d="M15 13h33v31L38 54H15Z" fill="#fff4cf"/><path d="M38 54V44h10" fill="#efc17a" stroke-width="2"/>
+<path d="M22 17v-7h5c-1-9 12-9 11 0h5v7Z" fill="#b6c7b8"/><path d="M32 8h1M21 25h19M21 32h14M21 39h9" fill="none" stroke-width="2.4"/>
+<path d="m34 39 6 6 14-15" fill="none" stroke-width="8"/><path d="m34 39 6 6 14-15" fill="none" stroke="#75bb8f" stroke-width="4"/>
+</g></g></svg>

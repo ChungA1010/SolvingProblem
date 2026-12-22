@@ -5,11 +5,12 @@
 })(globalThis, function () {
   'use strict';
 
-  function createRound(waferNumber = 1, slow = false) {
+  function createRound(waferNumber = 1, slow = false,level=null) {
     const index = Number.isSafeInteger(waferNumber) && waferNumber > 0 ? (waferNumber - 1) % 6 : 0;
+    const band=slow ? .14 : (level?.band??.085);
     return {slow, wait:0.85 + [0.2,0.04,0.35,0,0.27,0.12][index],
-      sweep:slow ? 5 : 2.5, center:[0.65,0.61,0.74,0.68,0.71,0.63][index],
-      band:slow ? 0.14 : 0.085, precise:slow ? 0.045 : 0.026,
+      sweep:slow ? 5 : level?.sweep??2.5, center:[0.65,0.61,0.74,0.68,0.71,0.63][index],
+      band, precise:slow ? 0.045 : level?band*.31:0.026,
       elapsed:0, fraction:0, direction:1, phase:'waiting', result:''};
   }
   function advance(round, seconds) {
@@ -130,7 +131,7 @@
       <button type="button" id="hl-act" hidden>감속 · 한 번 누르기</button>
       <button type="button" id="hl-continue" hidden>연마 시작</button></div>`;
 
-  let dialog, p, round, opener, callback, number, practiceNumber=0, frame=0, last=null, paused=false;
+  let dialog, p, round, opener, callback, number, challenge, practiceNumber=0, frame=0, last=null, paused=false;
   function nextPractice(){
     const skip=1+Math.floor(Math.random()*5);
     practiceNumber=practiceNumber?(practiceNumber-1+skip)%6+1:1+Math.floor(Math.random()*6);
@@ -139,6 +140,7 @@
   function running(){return round?.phase==='waiting'||round?.phase==='sweeping';}
   function halt(){cancelAnimationFrame(frame);frame=0;last=null;}
   function paint(){
+    globalThis.CMPMini3D?.sync('landing',dialog,round);
     dialog.dataset.phase=round.phase;dialog.dataset.zone=zone(round);dialog.dataset.result=round.result;
     p.needle.setAttribute('transform','rotate('+angle(round.fraction)+' '+cx+' '+cy+')');
     p.direction.toggleAttribute('hidden',round.elapsed<round.wait);
@@ -164,13 +166,14 @@
   function present(){
     const active=running(), phase=round.phase, reason=round.result;
     p.field.disabled=!active;p.act.hidden=!active;p.start.hidden=active||(phase==='success'&&Boolean(callback));
-    p.slow.hidden=phase==='success'||round.slow;
+    p.slow.hidden=phase==='success'||round.slow||!!(active&&callback&&challenge);
     p.resume.hidden=phase!=='success'&&(active||Boolean(callback));
-    p.start.textContent=phase==='ready'?'접근 시작':phase==='success'?'한 번 더':'다시 도전';
+    p.start.textContent=phase==='ready'?'접근 시작':round.slow?'도움 모드로 다시 도전':phase==='success'?'한 번 더':'다시 도전';
     p.cue.textContent=phase==='ready'?'헤드가 위에서 대기 중이에요.':phase==='waiting'?'대기 · 접근 신호를 기다려요.':
       phase==='sweeping'?'초록 띠에서 감속!':phase==='success'?(reason==='precise'?'정밀 안착':'안착'):
       reason==='before'?'접근 신호를 기다려요':reason==='early'?'조금 빨랐어요':'조금 늦었어요';
     paint();showPressRecord();
+    globalThis.CMPMiniResults?.complete(dialog,'landing',round);
     if(!active){halt();if(phase!=='ready')p.cue.focus({preventScroll:true});}
   }
   function sync(now){
@@ -187,7 +190,7 @@
   function tick(now){frame=0;if(paused||document.hidden||!dialog.open||!running())return;sync(now);schedule();}
   function start(slow){
     if(!callback && (round.phase==='failed'||round.phase==='success'))number=nextPractice();
-    halt();round=createRound(number,slow);paused=document.hidden;last=performance.now();setBands();
+    halt();round=createRound(number,slow,challenge);globalThis.CMPMiniResults?.begin(dialog,'landing',{live:!!callback,wafer:number,assisted:slow,challenge});paused=document.hidden;last=performance.now();setBands();
     present(); p.field.focus({preventScroll:true});schedule();
   }
   function setBands(){
@@ -244,7 +247,10 @@
     p.title.textContent=callback?number+'번 웨이퍼 · 헤드 안착':'헤드 안착';
     p.close.setAttribute('aria-label',options.practiceLabel||escapeLabel);
     p.resume.textContent=callback?(options.continueLabel||'연마 시작'):(options.practiceLabel||'연습 마치기');
-    round={...createRound(number),phase:'ready'};setBands();dialog.showModal();present();p.start.focus({preventScroll:true});
+    challenge=options.challenge;
+    round={...createRound(number,false,challenge),phase:'ready'};setBands();
+    globalThis.CMPMiniResults?.prepare(dialog,'landing',{live:!!callback,challenge});
+    dialog.showModal();present();p.start.focus({preventScroll:true});
   }
   return Object.freeze({open,close:()=>finish(false),createRound,advance,trigger,zone,pressReading});
 });

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><title>측정</title>
+<defs>
+
+</defs>
+<g fill="#40372a" stroke="#382f28" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(4 32 32)"><path d="m35 39 6-6 18 15q4 4-1 9t-9 1Z" fill="#d5935c"/><path d="m41 47 7-7M48 49l6 5" fill="none" stroke-width="2"/>
+<circle cx="26" cy="27" r="21" fill="#a96939"/><circle cx="26" cy="25" r="21" fill="#efb75b"/><circle cx="26" cy="25" r="15" fill="#83bfbe"/>
+<path d="M18 25q1-6 7-7" fill="none" stroke-width="2.8" stroke="#d0e3d3"/>
+<path d="M23 34q10-2 13-10" fill="none" stroke-width="2" stroke="#387374"/></g></g></svg>

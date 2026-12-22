@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 76">
+  <title>패드 컨디셔닝 디스크</title>
+  <ellipse cx="44" cy="64" rx="35" ry="4" fill="#324d4126"/>
+  <g stroke="#263f39" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 42v5a36 16 0 0 0 72 0v-5" fill="#557769"/>
+    <ellipse cx="44" cy="41" rx="36" ry="17" fill="#acc8ac"/>
+    <g fill="none" stroke="#648c74" stroke-width="1.4">
+      <ellipse cx="44" cy="41" rx="29" ry="13"/>
+      <ellipse cx="44" cy="41" rx="21" ry="9"/>
+      <ellipse cx="44" cy="41" rx="11" ry="5"/>
+    </g>
+    <path d="M24 52q16 7 34 1m2-23q10 3 11 9" stroke="#b67639" stroke-width="3.4"/>
+    <path d="M21 33v7c0 9 28 9 28 0v-7" fill="#c2894d"/>
+    <ellipse cx="35" cy="33" rx="14" ry="7" fill="#f6c978"/>
+    <path d="M32 32v-8h7v8q-3 3-7 0Z" fill="#c5d1c0"/>
+    <path d="M34 19 76 7c9-2 11 9 4 11L38 29c-9 2-12-8-4-10Z" fill="#749b8e"/>
+    <circle cx="36" cy="24" r="2.5" fill="#fff3cd" stroke-width="1.4"/>
+    <path d="M10 26q3-8 14-11l-4 6m4-6-7-2" fill="none" stroke-width="2"/>
+  </g>
+</svg>

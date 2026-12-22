@@ -1,12 +1,29 @@
+import './minigame-scene.js';
+import './wafer-rinse.mjs';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import modelBase64 from '../models/cmp-polishing-cell.glb';
 import { createWorkshopRoom } from './workshop-room.js';
+import { lightBench,finishBench } from './workbench-finish.mjs';
 import { createWaferHandling } from './wafer-handling.js';
 import { createProcessFinish } from './process-finish.js';
 export { createInstallation } from './installation-scene.js';
+
+// A standing operator steps along the front of the bench. Look down at the
+// drop targets without lifting the eye above the machine between operations.
+const eyeY=2.42;
+const workshopViews={
+  feed:       {eye:[-2.46,eyeY,10], focus:[-1.78,.52,.45], width:1.84, minFov:41},
+  perspective:{eye:[2.9,eyeY,10.2], focus:[.25,.26,.16], width:1.82, minFov:40},
+  transfer:   {eye:[4.35,eyeY,13.5], focus:[4,-1.24,2.15], width:1.82, minFov:48},
+  bench:      {eye:[1.8,eyeY,14.4], focus:[1.48,-1.16,2], width:2.06, minFov:45},
+  front:      {eye:[0,eyeY,13.2], focus:[0,.68,0]},
+  top:        {eye:[.01,15,.01], focus:[-.15,.4,-.15]},
+  room:       {eye:[2,eyeY,25], focus:[0,.63,-1.5]}
+};
+const labViews={perspective:[8.5,8.0,11.8],front:[0,3.2,14.2],top:[.01,15.5,.01]};
 
 // Blender-authored role nodes are driven by the shared six-second playback.
 // The GLB is bundled as bytes so file:// does not need fetch, CORS or a CDN.
@@ -44,24 +61,32 @@ export function create({host,canvas,fallback,detail,onUnavailable}) {
   const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();
   const environment=pmrem.fromScene(room,.06);scene.environment=environment.texture;room.dispose();pmrem.dispose();
   scene.background=new THREE.Color(workshop?0xe7e8d8:0xdbe2eb);
-  scene.add(new THREE.HemisphereLight(0xf5f8ff,0x93a4ba,1.4));
   const key=new THREE.DirectionalLight(0xfffaf2,3.0);key.position.set(-4,9,6);key.castShadow=true;
   key.shadow.mapSize.set(2048,2048);key.shadow.normalBias=.016;key.shadow.radius=3;
-  Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.5,far:25});scene.add(key);
-  const fill=new THREE.DirectionalLight(0xd7e6ff,1.5);fill.position.set(6,5,0);scene.add(fill);
-  const rim=new THREE.DirectionalLight(0xffffff,2.0);rim.position.set(-2,6,-6);scene.add(rim);
-  if(workshop){key.intensity=2.4;fill.intensity=.7;rim.intensity=.9;Object.assign(key.shadow.camera,{left:-13,right:13,top:13,bottom:-13,far:45});}
+  scene.add(key);
+  const illuminate=workshop?lightBench(scene,renderer,key):null;
+  if(!workshop){
+    Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.5,far:25});
+    const fill=new THREE.DirectionalLight(0xd7e6ff,1.5);fill.position.set(6,5,0);
+    const rim=new THREE.DirectionalLight(0xffffff,2.0);rim.position.set(-2,6,-6);
+    scene.add(new THREE.HemisphereLight(0xf5f8ff,0x93a4ba,1.4),fill,rim);
+  }
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:workshop?new THREE.Color(0xd8deca):new THREE.Color().setRGB(.79,.85,.94),roughness:.78}));
   ground.rotation.x=-Math.PI/2;ground.position.y=-.915;ground.receiveShadow=true;scene.add(ground);
   const handling=workshop?createWaferHandling():null;
   let handlingState={completed:0,mode:'idle'};
-  const workshopRoom=workshop?createWorkshopRoom():null;
+  const workshopRoom=workshop?createWorkshopRoom(illuminate):null;
   if(workshop){ground.visible=false;scene.add(workshopRoom,handling.group);}
+  const bookButton=host.querySelector("#bench-handbook");
   const controls=new OrbitControls(camera,canvas);controls.target.set(-.15,workshop?.4:.65,-.15);
   controls.enablePan=false;controls.enableDamping=false;controls.rotateSpeed=.65;controls.zoomSpeed=.65;
   controls.minPolarAngle=.035;controls.maxPolarAngle=Math.PI*.49;
   controls.minZoom=.65;controls.maxZoom=3;
-  if(workshop){controls.minDistance=7;controls.maxDistance=30;controls.minPolarAngle=.22;controls.maxPolarAngle=Math.PI*.48;controls.minAzimuthAngle=-.95;controls.maxAzimuthAngle=.95;}
+  if(workshop){
+    // Only presets and explicit zoom controls may move the workbench camera.
+    controls.enabled=false;
+    controls.minDistance=7;controls.maxDistance=30;controls.minPolarAngle=.22;controls.maxPolarAngle=Math.PI*.48;controls.minAzimuthAngle=-.95;controls.maxAzimuthAngle=.95;
+  }
   controls.addEventListener('change',render);
   function customView(){host.dataset.view='custom';host.querySelectorAll('[data-scene-view]').forEach(b=>b.setAttribute('aria-pressed','false'));}
   const slice=new THREE.Plane(new THREE.Vector3(0,0,-1),.18);
@@ -151,15 +176,27 @@ export function create({host,canvas,fallback,detail,onUnavailable}) {
   }
   const pointerMove=event=>{
     if(gesture){
-      if(Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>6){gesture.moved=true;host.dataset.dragging='true';clearPart(false);customView();}
+      if(!gesture.moved&&Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>6){
+        gesture.moved=true;
+        clearPart(workshop);
+        if(!workshop){host.dataset.dragging='true';customView();}
+      }
       return;
     }
     if(event.pointerType!=='mouse'||pinned)return;
     pointer={x:event.clientX,y:event.clientY};
     if(hoverFrame===null)hoverFrame=requestAnimationFrame(()=>{hoverFrame=null;if(!disposed){updateHover();render();}});
   };
-  const pointerDown=event=>{gesture={x:event.clientX,y:event.clientY,moved:false};};
+  const pointerDown=event=>{
+    if(workshop){
+      if(!event.isPrimary){if(gesture)gesture.moved=true;return;}
+      // With OrbitControls off, keep receiving the release even outside the canvas.
+      canvas.setPointerCapture(event.pointerId);
+    }
+    gesture={x:event.clientX,y:event.clientY,moved:false};
+  };
   const pointerUp=event=>{
+    if(workshop&&!event.isPrimary)return;
     const tap=gesture&&!gesture.moved&&Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)<=6;
     gesture=null;host.dataset.dragging='false';
     if(tap){pinned=true;pointer=null;const part=partAt(event.clientX,event.clientY);if(!part)pinned=false;showPart(part);}
@@ -182,6 +219,7 @@ export function create({host,canvas,fallback,detail,onUnavailable}) {
     element, point:handling.anchors[element.dataset.anchor],
     hit:element.querySelector('.wafer-hit'), stamp:''
   }));
+  const shelves=workpieceControls.filter(({element})=>element.hasAttribute('data-slot'));
   const projected=new THREE.Vector3();
   const rimPoint=new THREE.Vector3(),carryPoint=new THREE.Vector3();
   const lastLandingPoint=new THREE.Vector3();
@@ -219,6 +257,16 @@ export function create({host,canvas,fallback,detail,onUnavailable}) {
     workshopRoom?.userData.updateCamera(camera);
     try{renderer.render(scene,camera);}catch{lost=true;unavailable();return;}
     const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(bookButton && workshopRoom){
+      projected.copy(workshopRoom.userData.handbookPoint).project(camera);
+      const x=(1+projected.x)*w/2,y=(1-projected.y)*h/2;
+      const visible=projected.z>=-1 && projected.z<=1 && x>48 && x<w-48 && y>55 && y<h-54;
+      if(host.dataset.bookInView!==String(visible))host.dataset.bookInView=String(visible);
+      if(visible){
+        bookButton.style.setProperty('--book-x',x.toFixed(1)+'px');
+        bookButton.style.setProperty('--book-y',y.toFixed(1)+'px');
+      }
+    }
     let transferInView=['feed','result'].includes(handlingState.station);
     const viewStamp=handling&&[w,h,...camera.matrixWorldInverse.elements,...camera.projectionMatrix.elements].join(',');
     for(const control of workpieceControls){
@@ -228,7 +276,8 @@ export function create({host,canvas,fallback,detail,onUnavailable}) {
       element.classList.toggle('outside-view',projected.z>1 || Math.abs(projected.x)>.9 || Math.abs(projected.y)>.9);
       if(element.dataset.anchor!=='port'){
         if(element.classList.contains('outside-view') && element.parentElement.dataset.transferArea!=='rack')transferInView=false;
-        const extension=element.hasAttribute('data-slot')?handling.reach(Number(element.dataset.slot)):0;
+        const shelf=element.hasAttribute('data-slot');
+        const extension=shelf?handling.reach(Number(element.dataset.slot)):0;
         const stamp=viewStamp+';'+[point.x,point.y,point.z,extension.toFixed(3)].join(',');
         if(control.stamp===stamp)continue;
         control.stamp=stamp;
@@ -247,14 +296,31 @@ export function create({host,canvas,fallback,detail,onUnavailable}) {
           return [x,y];
         });
         const width=Math.max(1,right-left),height=Math.max(1,bottom-top);
+        if(shelf){
+          // Keep a fixed centre even while a wafer slides forward on hover.
+          control.centre=(1-projected.y)*h/2;
+          control.bounds=[top,bottom];
+        }
         element.style.width=width+'px';element.style.height=height+'px';
         element.style.left=(left+width/2)+'px';element.style.top=(top+height/2)+'px';
         hit.style.clipPath='polygon('+pixels.map(([x,y])=>((x-left)*100/width).toFixed(2)+'% '+((y-top)*100/height).toFixed(2)+'%').join(',')+')';
+        // A disc can project to a very thin ellipse at eye level. Expand its
+        // invisible hit area around the same centre; shelf clips still apply.
+        hit.style.transform=height<28?'scaleY('+(28/height)+')':'';
         continue;
       }
       element.style.left=(projected.x+1)*w/2+'px';
       element.style.top=(1-projected.y)*h/2+'px';
     }
+    // Split overlapping touch areas halfway between occupied shelves.
+    const visible=shelves.filter(({element,bounds})=>bounds && !element.hidden &&
+      !element.parentElement.hidden && !element.classList.contains('outside-view')).sort((a,b)=>a.centre-b.centre);
+    visible.forEach(({element,centre,bounds:[top,bottom]},i)=>{
+      const above=visible[i-1],below=visible[i+1];
+      const start=above?Math.max(-6,(above.centre+centre)/2-top):-6;
+      const end=below?Math.max(-6,bottom-(centre+below.centre)/2):-6;
+      element.style.clipPath=`inset(${start}px -3px ${end}px -3px)`;
+    });
     if(handling)host.dataset.transferReady=String(transferInView);
     for(const {name,point,element} of labels){
       projected.copy(point).project(camera);element.hidden=(workshop&&handlingState.mode!=='polish'&&['wafer','front'].includes(name))||(name==='front'&&!cutaway)||projected.z>1||Math.abs(projected.x)>.90||Math.abs(projected.y)>.93;
@@ -262,12 +328,10 @@ export function create({host,canvas,fallback,detail,onUnavailable}) {
     }
   }
   function setView(view='perspective'){
-    const positions=workshop?{feed:[-1.9,4.95,12.9],transfer:[4.45,7.4,18.3],bench:[1.65,6.7,19.3],perspective:[2.4,5.6,14.2],front:[0,4.1,14.6],top:[.01,15,.01],room:[3,4.6,25]}:{perspective:[8.5,8.0,11.8],front:[0,3.2,14.2],top:[.01,15.5,.01]};if(!positions[view])return;
-    if(workshop)controls.target.set(-.15,view==='room'?1.5:.4,view==='room'?-1.5:-.15);
-    if(view==='feed')controls.target.set(-1.95,.15,.45);
-    if(view==='transfer')controls.target.set(3.9,-1.12,2.15);
-    if(view==='bench')controls.target.set(1.25,-.80,1.8);
-    clearPart(false);camera.position.set(...positions[view]);camera.zoom=1;camera.updateProjectionMatrix();
+    const eye=workshop?workshopViews[view]?.eye:labViews[view];
+    if(!eye)return;
+    if(workshop)controls.target.set(...workshopViews[view].focus);
+    clearPart(false);camera.position.set(...eye);camera.zoom=1;camera.updateProjectionMatrix();
     controls.update();host.dataset.view=view;
     host.querySelectorAll('[data-scene-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sceneView===view)));resize();
   }
@@ -278,9 +342,10 @@ export function create({host,canvas,fallback,detail,onUnavailable}) {
       const closeUp=document.body.dataset.benchFocus==='true' &&
         ['setup','playing'].includes(handlingState.station) && host.dataset.view!=='room';
       // In portrait, frame the platen during polishing and the whole bench for transfers.
-      const frameWidth=closeUp?THREE.MathUtils.clamp(aspect,.75,1.58):1.58;
+      const {width=1.58,minFov=32}=workshopViews[host.dataset.view]||{};
+      const frameWidth=closeUp?THREE.MathUtils.clamp(aspect,.99,width):width;
       camera.aspect=aspect;
-      camera.fov=Math.max(32,THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(42)/2)*frameWidth/aspect)));
+      camera.fov=Math.max(minFov,THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(42)/2)*frameWidth/aspect)));
     }
     else{camera.left=-span*aspect/2;camera.right=span*aspect/2;camera.top=span/2;camera.bottom=-span/2;}
     camera.updateProjectionMatrix();controls.update();render();
@@ -359,6 +424,7 @@ export function create({host,canvas,fallback,detail,onUnavailable}) {
   const keydown=event=>{
     const k=event.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','Home'].includes(k))return;
     event.preventDefault();if(k==='Home'){setView();return;}if(k==='+'||k==='='){zoom(.9);return;}if(k==='-'){zoom(1.1);return;}
+    if(workshop)return;
     const spherical=new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
     spherical.theta+=k==='ArrowLeft'?-.13:k==='ArrowRight'?.13:0;
     spherical.phi=THREE.MathUtils.clamp(spherical.phi+(k==='ArrowUp'?-.1:k==='ArrowDown'?.1:0),controls.minPolarAngle,controls.maxPolarAngle);
@@ -386,13 +452,12 @@ export function create({host,canvas,fallback,detail,onUnavailable}) {
     }
     if(workshop){processFinish=createProcessFinish(asset,catalog);processFinish.update(appearance);host.dataset.catalogModel='blender-glb';}
     const studioMaterials={Housing_Powdercoat:[[.76,.82,.9],.12,.3],Brushed_Steel:[[.36,.44,.56],.72,.3],Machined_Aluminum:[[.67,.75,.87],.68,.25],Anodized_Blue:[[.016,.16,.61],.48,.27],Pad_Polyurethane:[[.19,.24,.32],.02,.86],Silicon_Back:[[.13,.22,.37],.7,.19]};
-    if(workshop){studioMaterials.Housing_Powdercoat=[[.88,.86,.71],.08,.6];studioMaterials.Anodized_Blue=[[.25,.43,.32],.25,.46];}
     const seen=new Set();asset.traverse(o=>{
       if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;pickMeshes.push(o);
       if(!o.geometry.getAttribute('_cmp_part'))throw new Error('Missing semantic part attribute');
       for(const m of (Array.isArray(o.material)?o.material:[o.material])){
         if(seen.has(m))continue;seen.add(m);m.envMapIntensity=.65;
-        const style=studioMaterials[m.name];if(style){m.color.setRGB(...style[0]);m.metalness=style[1];m.roughness=style[2];}
+        const style=studioMaterials[m.name];if(!workshop&&style){m.color.setRGB(...style[0]);m.metalness=style[1];m.roughness=style[2];}
         if(/Steel|Aluminum|Chrome/.test(m.name)){m.bumpMap=brush;m.bumpScale=.0018;}
         if(m.name==='Pad_Polyurethane'){m.bumpMap=padGrain;m.bumpScale=.004;}
         if(m.name==='Device_Front'){m.color.setHex(0xffffff);m.map=waferMap;}
@@ -421,6 +486,10 @@ export function create({host,canvas,fallback,detail,onUnavailable}) {
         material.customProgramCacheKey=()=> 'cmp-semantic-highlight-v1';
       }
     });
+    if(workshop){
+      finishBench(asset,handling.group,workshopRoom);
+      workshopRoom.userData.bindMachine(asset);
+    }
     scene.add(asset);ready=true;partSelect.disabled=false;host.dataset.model='blender-glb';
     if(!lost){fallback.hidden=true;host.querySelector('.scene-labels').hidden=false;}
     setTransparent(transparent);setCutaway(cutaway);setFrame(lastFrame);resize();

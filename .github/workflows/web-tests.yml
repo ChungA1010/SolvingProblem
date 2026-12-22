@@ -1,4 +1,4 @@
-# Unit tests of the web app in ui-redesign/. They need Node only; no package is installed.
+# Factory geometry tests import Three.js. The browser and build tools are not needed here.
 # The Python tests run in tests.yml. The browser checks (ui-redesign/tools/check-browser.mjs) are run by hand.
 name: Web tests
 on: [push, pull_request]
@@ -16,5 +16,7 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+        working-directory: ui-redesign
       - run: node --test "*/tests/*.test.cjs" "tests/*.test.cjs"   # every part keeps its tests in its own folder
         working-directory: ui-redesign

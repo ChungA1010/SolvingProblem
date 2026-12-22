@@ -3,7 +3,7 @@
   'use strict';
   function preview(state,input,seconds){
     if(!Number.isInteger(seconds)||seconds<30||seconds>240)throw new Error('연마 시간은 30–240초의 정수로 입력하세요.');
-    const rate=game.estimate(state,input),target=game.orders[state.order].target;
+    const rate=game.estimate(state,input),target=game.orderSpec(state).target;
     const removal=rate*seconds/60,rawSeconds=target/rate*60;
     return {rate,target,seconds,removal,delta:removal-target,deltaPct:(removal/target-1)*100,
       recommendation:game.recommendation(state,input),rawSeconds,limited:rawSeconds<30||rawSeconds>240};

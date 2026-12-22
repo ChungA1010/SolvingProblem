@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import { createRejectBin } from './reject-bin.mjs';
 
 // Explanatory tabletop transport. All wafers look identical before measurement.
 export function createWaferHandling(){
-  const group=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:0x819286,metalness:.45,roughness:.45});
-  const cream=new THREE.MeshStandardMaterial({color:0xe6e7cf,roughness:.65}),dark=new THREE.MeshStandardMaterial({color:0x385947,roughness:.7});
-  const silicon=new THREE.MeshPhysicalMaterial({color:0x455c72,metalness:.86,roughness:.15,clearcoat:.9,iridescence:.8,iridescenceThicknessMinimum:280,iridescenceThicknessMaximum:420});
+  const group=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:0x456a5e,metalness:.21,roughness:.45});
+  const cream=new THREE.MeshStandardMaterial({color:0xf0e3c8,roughness:.65}),dark=new THREE.MeshStandardMaterial({color:0x2c4d42,roughness:.7});
+  const silicon=new THREE.MeshStandardMaterial({name:'Shop_Wafer',color:0x466b7c,metalness:.75,roughness:.21});
   const source=[-4.9,0,2.1],output=[7.55,0,1.8],meter=[4.6,-.19,-2.2];
   const box=(size,pos,material,parent=group)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(...size),material);m.position.set(...pos);m.castShadow=m.receiveShadow=true;parent.add(m);return m;};
   // The smooth back faces up. A small orientation notch and a polished rim
@@ -17,16 +18,6 @@ export function createWaferHandling(){
   const discGeometry=new THREE.ExtrudeGeometry(outline,{depth:.022,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2,curveSegments:48});
   discGeometry.rotateX(-Math.PI/2);
   const edge=new THREE.MeshStandardMaterial({color:0xa2b4bf,metalness:.78,roughness:.26});
-  silicon.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 vDisc;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvDisc=position;');
-    shader.fragmentShader='varying vec3 vDisc;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-      #include <color_fragment>
-      float band=dot(vDisc.xz,vec2(.78,.63));
-      vec3 finish=mix(vec3(.24,.36,.47),vec3(.53,.66,.68),smoothstep(-1.15,.85,band));
-      finish+=vec3(.16,.08,.05)*exp(-20.*(band-.28)*(band-.28));
-      diffuseColor.rgb=finish;
-    `);
-  };
   const disc=()=>{const m=new THREE.Mesh(discGeometry,[silicon,edge]);m.castShadow=m.receiveShadow=true;return m;};
   const pitch=base=>base===output?.41:.17;
   const slot=(base,i)=>[base[0],-.51+i*pitch(base),base[2]];
@@ -137,27 +128,17 @@ export function createWaferHandling(){
   const lamp=box([.5,.05,.12],[meter[0]+.7,1.22,meter[2]-.05],new THREE.MeshBasicMaterial({color:0x63bfb1}));
   const beam=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.075),new THREE.MeshBasicMaterial({color:0x4bffd9,side:THREE.DoubleSide,toneMapped:false}));beam.rotation.x=-Math.PI/2;group.add(beam);
   // Freestanding reject bin. The cabinet front is at z=4.7 and the floor at y=-3.05.
-  const rejectX=5.8,rejectZ=6.4,floor=-3.05;
-  const enamel=new THREE.MeshStandardMaterial({color:0xa75843,roughness:.65});
-  const lining=new THREE.MeshStandardMaterial({color:0x493d39,roughness:.9});
-  box([2.66,.16,2.64],[rejectX,floor+.08,rejectZ],enamel);
-  for(const sign of [-1,1]){
-    box([.14,1.52,2.64],[rejectX+1.26*sign,floor+.76,rejectZ],enamel);
-    box([2.40,1.52,.14],[rejectX,floor+.76,rejectZ+1.25*sign],enamel);
-  }
-  const binBed=floor+1.16;
-  box([2.40,.08,2.38],[rejectX,binBed-.04,rejectZ],lining);
-  for(const angle of [-.78,.78]){
-    const mark=box([.92,.024,.11],[rejectX,binBed+.013,rejectZ],cream);
-    mark.rotation.y=angle;
-  }
+  const rejectX=5.8,rejectZ=6.4,floor=-3.05,seat=1.16;
+  const bin=createRejectBin(seat);
+  bin.position.set(rejectX,floor,rejectZ);
+  group.add(bin);
   const anchors = {
     port: new THREE.Vector3(...source),
     incoming: new THREE.Vector3(),
     platen: new THREE.Vector3(.8,.484,.18),
     out: new THREE.Vector3(),
     meter: new THREE.Vector3(...meter),
-    reject: new THREE.Vector3(rejectX,binBed+.03,rejectZ),
+    reject: new THREE.Vector3(rejectX,floor+seat+.03,rejectZ),
     rack: new THREE.Vector3(...output)
   };
   finished.forEach((disc,i)=>{anchors['slot'+i]=disc.position.clone();});

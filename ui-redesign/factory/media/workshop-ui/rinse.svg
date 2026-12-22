@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 76">
+  <title>세정 노즐과 웨이퍼</title>
+  <ellipse cx="45" cy="66" rx="35" ry="4" fill="#324d4126"/>
+  <g stroke="#263f39" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 45v5a36 14 0 0 0 72 0v-5" fill="#517875"/>
+    <ellipse cx="45" cy="45" rx="36" ry="16" fill="#adc5b8"/>
+    <ellipse cx="45" cy="45" rx="30" ry="12" fill="#a2d1dc" stroke-width="1.5"/>
+    <path d="M29 36q-11 6-4 8t12-4q2-6-8-4ZM58 52q12-2 11-7t-10-1q-8 8-1 8Z" fill="#f2b662" stroke="#a45e29" stroke-width="1.6"/>
+    <path d="M43 21v-5q0-9 9-9h31v10H55q-3 0-3 4" fill="#b6ccc4"/>
+    <rect x="39" y="19" width="17" height="9" rx="2" fill="#42796d"/>
+    <path d="M45 29q0 10-11 17 12 5 25 0-9-6-9-17Z" fill="#71bfdb" stroke="#227b94" stroke-width="1.7"/>
+    <path d="M39 37l-5-6m22 5 7-7M29 49l-6 2m31-10 5-2" stroke-width="2.3" stroke="#227b94"/>
+    <path d="M16 20h10m-5-5v10m48 2h6m-3-3v6" fill="none" stroke="#317369"/>
+  </g>
+</svg>

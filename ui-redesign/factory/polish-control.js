@@ -12,14 +12,20 @@
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
   function targetAt(elapsed, pattern) {
-    return 0.5 + 0.19 * Math.sin(elapsed * 0.79 + pattern) +
-      0.075 * Math.sin(elapsed * 1.28 + pattern * 0.6);
+    return 0.5 + 0.30 * Math.sin(elapsed * 0.79 + pattern) +
+      0.08 * Math.sin(elapsed * 1.28 + pattern * 0.6);
   }
 
-  function createRound(pattern = 0, assisted = false) {
-    return { pattern, assisted, required: assisted ? 1.5 : required, tolerance: assisted ? 0.18 : tolerance,
-      elapsed: 0, stable: 0, pressure: 0.3, speed: 0,
+  function createRound(pattern = 0, assisted = false,level=null) {
+    return { pattern, assisted, pace:assisted?1:level?.pace??1, required: assisted ? 1.5 : required, tolerance: assisted ? 0.18 : level?.pressure??tolerance,
+      elapsed: 0, stable: 0, insideTime: 0, lowSeen: 1, highSeen: 0, aboveTime: 0, belowTime: 0, pressure: 0.3, speed: 0,
       target: assisted ? 0.52 : targetAt(0, pattern), remainder: 0, phase: 'active' };
+  }
+
+  function pressurePreview(r) {
+    const points=Array.from({length:13},(_,i)=>({after:i/10,target:r.assisted?.52:targetAt(Math.min(duration,r.elapsed+i/10)*r.pace,r.pattern)}));
+    const change=points[8].target-points[0].target;
+    return {points,direction:r.assisted?'fixed':change>.025?'up':change<-.025?'down':'turn'};
   }
 
   // Advance in fixed simulation ticks so a 30 Hz screen gets the same controls as a 120 Hz screen.
@@ -34,9 +40,10 @@
       r.pressure = clamp(r.pressure + r.speed * tick, 0, 1);
       if (r.pressure === 0 || r.pressure === 1) r.speed = 0;
       r.elapsed += tick;
-      if (!r.assisted) r.target = targetAt(r.elapsed, r.pattern);
-      if (Math.abs(r.pressure - r.target) <= r.tolerance) r.stable += tick;
-      if (r.stable + 1e-8 >= r.required) {
+      if (!r.assisted) r.target = targetAt(r.elapsed*r.pace, r.pattern);
+      if (Math.abs(r.pressure - r.target) <= r.tolerance) { r.stable=Math.min(r.required,r.stable+tick); r.insideTime += tick; r.lowSeen=Math.min(r.lowSeen,r.pressure); r.highSeen=Math.max(r.highSeen,r.pressure); }
+      else { if(!r.assisted)r.stable=Math.max(0,r.stable-tick*1.8); if(r.pressure>r.target)r.aboveTime+=tick;else r.belowTime+=tick; }
+      if (r.stable + 1e-8 >= r.required && (r.assisted || r.highSeen-r.lowSeen>=.32)) {
         r.stable = r.required;
         r.phase = 'success';
       } else if (!r.assisted && r.elapsed + 1e-8 >= duration) {
@@ -49,16 +56,16 @@
   }
 
   const markup = `
-    <header class="pc-heading"><h2 id="pc-title">접촉압 맞추기</h2>
+    <header class="pc-heading"><h2 id="pc-title">접촉 압력</h2>
       <button type="button" id="polish-control-close" aria-label="작업대로 돌아가기" title="닫기">×</button>
-      <p id="pc-instructions">연마 헤드를 누르면 압력이 올라가고, 떼면 내려가요. 초록색 목표 띠 안에서 합계 4초를 채우세요.</p>
+      <p id="pc-instructions">연마 헤드를 누르면 압력이 올라가고, 떼면 내려가요. 초록색 목표 띠 안에서 안정 진행 4초를 채우세요. 움직이는 띠를 따라가며 진행량과 따라가기 모두 채우세요. 띠 밖에서는 진행량이 줄어요.</p>
     </header>
     <div class="pc-console">
       <button type="button" class="pc-machine" id="polish-control-machine" aria-label="연마 헤드 눌러 압력 올리기" aria-describedby="pc-instructions" aria-keyshortcuts="Space Enter" disabled>
         <canvas id="pc-mechanism" width="720" height="440" aria-hidden="true"></canvas>
         <span class="pc-machine-tag">연마 헤드 · 단면 모식도</span>
       </button>
-      <div class="pc-instrument" role="img" aria-label="접촉압 연습 눈금. 가로 바늘이 현재 압력, 빗금 띠가 목표 범위입니다.">
+      <div class="pc-instrument" role="img" aria-label="접촉 압력 연습 눈금. 가로 바늘이 현재 압력, 빗금 띠가 목표 범위입니다.">
         <div class="pc-scale">
           <i class="pc-target" aria-hidden="true"></i>
           <i class="pc-pressure" aria-hidden="true"></i>
@@ -66,9 +73,10 @@
         <div class="pc-legend"><span>목표 띠</span><span>현재 압력</span></div>
       </div>
     </div>
+    <figure class="pc-preview"><figcaption><b>다음 목표 · 1.2초 미리 보기</b><span id="pc-preview-direction"></span></figcaption><canvas id="pc-preview-graph" width="600" height="120" role="img" aria-label="현재부터 1.2초 뒤까지의 목표 압력 변화"></canvas><p>왼쪽 점은 현재 압력 · 띠가 올라가기 전 누르고, 내려가기 전 힘을 빼 보세요.</p></figure>
     <div class="pc-readout">
       <label for="polish-control-progress">안정 접촉 <b id="pc-stable">0.0 / 4초</b></label>
-      <span id="pc-time">남은 시간 12초</span>
+      <span id="pc-follow"></span><span id="pc-time">남은 시간 12초</span>
       <progress id="polish-control-progress" max="4" value="0"></progress>
     </div>
     <div class="pc-status-row">
@@ -146,21 +154,35 @@
   }
 
   let dialog, action, machine, resumeButton, assistButton, instructions, status, bar, targetBand, meter, stable, timeLeft, canvas;
-  let opener = null, onContinue = null, round, phase, frame = 0, last = null, attempt = 0;
+  let opener = null, onContinue = null, round, phase, challenge, frame = 0, last = null, attempt = 0;
   let held = null, swallowClick = false, paused = false;
   let motion;
 
   function paint() {
+    if(round?.phase==='active')globalThis.CMPMiniResults?.watch(dialog,{...round,timeLimit:duration});
+    globalThis.CMPMini3D?.sync('pressure',dialog,round);
     const inBand = Math.abs(round.pressure - round.target) <= round.tolerance;
     dialog.dataset.inside = String(inBand);
     bar.style.bottom = round.pressure * 100 + '%';
     targetBand.style.bottom = (round.target - round.tolerance) * 100 + '%';
     targetBand.style.height = round.tolerance * 200 + '%';
     meter.value = round.stable;
+    dialog.querySelector('#pc-follow').textContent=round.assisted?'고정 띠 연습':'띠 따라가기 '+Math.round(Math.max(0,Math.min(1,(round.highSeen-round.lowSeen)/.32))*100)+'%';
     const level = Math.floor(round.stable * 10 + 1e-6) / 10;
     stable.textContent = level.toFixed(1) + ' / ' + round.required + '초';
     timeLeft.textContent = round.assisted ? '시간 제한 없음' : '남은 시간 ' + Math.ceil(Math.max(0,duration - round.elapsed - 1e-8)) + '초';
-    drawMachine(canvas,round.pressure,motion.matches?0:round.elapsed*2.6,inBand);
+    const forecast=pressurePreview(round),preview=dialog.querySelector('#pc-preview-graph'),{g,w,h}=globalThis.CMPStudyPlot(preview);
+    dialog.querySelector('#pc-preview-direction').textContent={up:'↗ 목표 상승',down:'↘ 목표 하강',turn:'↔ 방향 전환 부근',fixed:'— 고정 목표'}[forecast.direction];
+    preview.dataset.direction=forecast.direction;
+    const x=t=>24+t/1.2*(w-48),y=n=>h-20-n*(h-27);
+    g.clearRect(0,0,w,h);g.fillStyle='#fffdf5';g.fillRect(0,0,w,h);g.strokeStyle='#cdd3be';g.lineWidth=1;
+    for(const n of [.25,.5,.75]){g.beginPath();g.moveTo(24,y(n));g.lineTo(w-24,y(n));g.stroke();}
+    g.beginPath();forecast.points.forEach((p,i)=>i?g.lineTo(x(p.after),y(p.target+round.tolerance)):g.moveTo(x(p.after),y(p.target+round.tolerance)));[...forecast.points].reverse().forEach(p=>g.lineTo(x(p.after),y(p.target-round.tolerance)));g.closePath();g.fillStyle='#95d1ac88';g.fill();
+    g.beginPath();forecast.points.forEach((p,i)=>i?g.lineTo(x(p.after),y(p.target)):g.moveTo(x(p.after),y(p.target)));g.strokeStyle='#17675d';g.lineWidth=3;g.stroke();
+    g.fillStyle='#b65c20';g.beginPath();g.arc(24,y(round.pressure),4,0,Math.PI*2);g.fill();
+    g.fillStyle='#435f50';g.font='600 '+(w<460?11:13)+'px Pretendard,sans-serif';
+    g.fillText('지금',10,h-4);g.fillText('+0.6초',w/2-18,h-4);g.fillText('+1.2초',w-46,h-4);
+    if(!machine.classList.contains('mini3d-enabled'))drawMachine(canvas,round.pressure,motion.matches?0:round.elapsed*2.6,inBand);
   }
   function schedule() {
     if (!frame && !paused && !document.hidden && dialog.open && phase === 'active')
@@ -169,7 +191,7 @@
   function animate(now) {
     frame = 0;
     if (!dialog.open || paused || document.hidden || phase !== 'active') return;
-    if (last !== null) round = advanceRound(round, (now-last)/1000, held !== null);
+    if (last !== null) round = advanceRound(round, Math.min(.15,(now-last)/1000), held !== null);
     last = now;
     paint();
     if (round.phase === 'active') schedule();
@@ -224,15 +246,16 @@
   }
   function setPhase(value) {
     phase=value; dialog.dataset.phase=value;
+    globalThis.CMPMiniResults?.complete(dialog,'pressure',round);
     const active=phase==='active';
     const assisted=round.assisted;
     dialog.dataset.assisted=String(assisted);
-    assistButton.hidden=assisted || phase==='success';
+    assistButton.hidden=assisted || phase==='success'||!!(active&&onContinue&&challenge);
     resumeButton.disabled=Boolean(onContinue) && phase!=='success';
     meter.max=round.required;
-    const story=onContinue && phase==='ready'?'이번 장은 중고 연마 헤드의 접촉압을 직접 잡아 주세요. ':'';
+    const story=onContinue && phase==='ready'?'이번 장은 중고 연마 헤드의 접촉 압력을 직접 잡아 주세요. ':'';
     instructions.textContent=story+(assisted?'헤드를 눌렀다 떼면서 고정된 초록 띠 안에 합계 1.5초를 채우세요.':
-      '연마 헤드를 누르면 압력이 올라가고, 떼면 내려가요. 초록 띠 안에서 합계 4초를 채우세요.');
+      '누르면 압력이 오르고 떼면 내려가요. 초록 띠를 따라 안정 접촉 4초와 따라가기 100%를 채워요. 띠 밖에서는 진행량이 줄어요.');
     if(!active) {stopFrames();releaseAll();}
     const focusedMachine = document.activeElement === machine;
     machine.disabled = !active;
@@ -240,13 +263,14 @@
     action.textContent=active?'꾹 눌러 압력 올리기':phase==='ready'?'조절 시작':'다시 조절';
     if(active)action.setAttribute('aria-keyshortcuts','Space Enter');
     else action.removeAttribute('aria-keyshortcuts');
-    status.textContent=phase==='success'?'접촉압이 잡혔어요!':phase==='timeout'?'시간이 다 됐어요. 바늘이 목표 띠에 가까워지면 짧게 눌렀다 떼 보세요.':
+    status.textContent=phase==='success'?'접촉 압력이 잡혔어요!':phase==='timeout'?'시간이 다 됐어요. 바늘이 목표 띠에 가까워지면 짧게 눌렀다 떼 보세요.':
       active?'마우스·터치 또는 스페이스 키로 조절하세요.':'시작을 누르면 목표 띠가 움직여요.';
     if(active)schedule();
   }
   function start(assisted=false) {
     stopFrames(); releaseAll();
-    round=createRound((attempt++ % 6) * 1.43,assisted);
+    round=createRound((attempt++ % 6) * 1.43,assisted,challenge);
+    globalThis.CMPMiniResults?.begin(dialog,'pressure',{live:!!onContinue,assisted,challenge});
     last=null; paused=document.hidden || !document.hasFocus();
     paint(); setPhase('active');
   }
@@ -281,6 +305,7 @@
     assistButton=find('#polish-control-assist');instructions=find('#pc-instructions');
     status=find('#pc-status');bar=find('.pc-pressure');targetBand=find('.pc-target');
     meter=find('#polish-control-progress');stable=find('#pc-stable');timeLeft=find('#pc-time');canvas=find('canvas');
+    new ResizeObserver(()=>{if(dialog.open&&round&&phase!=='active')paint();}).observe(find('#pc-preview-graph'));
     bindPressureInput(action);
     bindPressureInput(machine);
     action.addEventListener('click',()=>{
@@ -308,11 +333,13 @@
     resumeButton.textContent=onContinue?(options.continueLabel || '연마 시작'):(options.practiceLabel || '작업대로');
     dialog.querySelector('#polish-control-close').setAttribute('aria-label', options.practiceLabel || '작업대로 돌아가기');
     const wafer=Number.isSafeInteger(options.waferNumber) && options.waferNumber>0 ? options.waferNumber : 0;
-    dialog.querySelector('#pc-title').textContent=onContinue && wafer ? wafer+'번 웨이퍼 · 접촉압 맞추기' : '접촉압 맞추기';
+    dialog.querySelector('#pc-title').textContent=onContinue && wafer ? wafer+'번 웨이퍼 · 접촉 압력' : '접촉 압력';
     attempt=wafer ? (wafer-1)%6 : 0;
-    round=createRound(attempt*1.43);swallowClick=false;paused=false;
+    challenge=options.challenge;
+    round=createRound(attempt*1.43,false,challenge);swallowClick=false;paused=false;
+    globalThis.CMPMiniResults?.prepare(dialog,'pressure',{live:!!onContinue,challenge});
     dialog.showModal();setPhase('ready');paint();action.focus({preventScroll:true});
   }
 
-  return Object.freeze({open,close:()=>finish(false),createRound,advanceRound});
+  return Object.freeze({open,close:()=>finish(false),createRound,advanceRound,pressurePreview});
 });

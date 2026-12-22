@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><title>정비</title>
+<defs>
+
+</defs>
+<g fill="#40372a" stroke="#382f28" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"><path d="M44 5A17 17 0 0 0 25 27L7 44C-2 53 11 66 20 57L37 38Q60 42 59 19L47 29 37 26 34 16Z" fill="#b6c7b8"/>
+<path d="m26 30 8 8-15 17q-6 6-11 0t0-11Z" fill="#5a937a" stroke-width="2"/><circle cx="14" cy="49" r="3" fill="#ffd273" stroke-width="2"/>
+</g></svg>

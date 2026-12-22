@@ -73,3 +73,75 @@ test('version 1 through 4 histories preserve their serialized rules and replay w
   if(version!=='factory-v4')assert.equal(s.rows[0].removed,74.1*(1-.16*.4)*(1-.08*.25)*(1+Math.sin(20)*.012)*130/60);
  }
 });
+
+test('help distinguishes seven-day campaign, legacy course and optional goals',()=>{
+ const growth=view.rules(g.createGrowth(0,{},200,{version:2,sequence:0,final:false}),true);
+ assert.match(growth.campaign,/7일차 이후.*4,000 P/);assert.match(growth.campaign,/규격 안 4장/);assert.doesNotMatch(growth.campaign,/3일차.*엔딩/);
+ const legacy=view.rules(g.create(),false);assert.match(legacy.campaign,/3일 캠페인/);assert.match(legacy.progression,/성적과 관계없이/);
+ assert.match(growth.calculation,/0~1/);assert.match(growth.measurement,/계측 오차가 없는 가정/);
+});
+test('measurement module help shows dedicated allowance and remaining shared actions',()=>{
+ let s=g.createGrowth(1,{metrology:1},200,{version:2,sequence:6,final:false});
+ let text=view.rules(s,true).actions;assert.match(text,/공용 2회.*측정 전용 1회/);assert.match(text,/정비에는 사용 불가/);assert.match(text,/남은 공용 2\/2회 · 측정 전용 1\/1회/);
+ s=act(s,'service');s=measure(run(s,120));text=view.rules(s,true).actions;
+ assert.match(text,/남은 공용 1\/2회 · 측정 전용 0\/1회/);
+ const base=view.rules(g.createGrowth(0,{},200,{version:2,sequence:0,final:false}),true).actions;
+ assert.doesNotMatch(base,/측정 전용/);assert.match(base,/남은 공용 2\/2회/);
+});
+
+function firstRun(seconds){
+ const s=g.createGrowth(0,{},200,{version:2,sequence:0,final:false,tuningVersion:3,slurryCostVersion:2});
+ return run(s,seconds,{input:g.openingControls(s).input});
+}
+test('a paid comparison uses forecast for the gap but the specification for the next adjustment',()=>{
+ for(const [seconds,quality,direction] of [[146,'under',/늘려/],[157,'good',/규격 안/],[187,'over',/줄여/]]){
+  const unmeasured=firstRun(seconds),hidden=g.visibleRows(unmeasured)[0];
+  assert.equal(view.firstComparison(hidden),'');
+  assert.equal(view.measurementFeedback(unmeasured,hidden),'');
+  assert.equal(view.secondWaferHint(unmeasured,{}),'');
+  const s=measure(unmeasured),saved=g.serialize(s),row=g.visibleRows(s)[0];
+  assert.equal(row.quality,quality);
+  assert.match(view.firstComparison(row),seconds===146?/10\.94 nm 적음/:/적음/);
+  assert.match(view.measurementFeedback(s,row),direction);
+  assert.match(view.measurementFeedback(s,row),/사용량/);
+  const restored=g.restore(saved);
+  assert.equal(view.measurementFeedback(restored,g.visibleRows(restored)[0]),view.measurementFeedback(s,row));
+  assert.equal(g.serialize(s),saved);
+ }
+});
+test('second wafer uses the live preview, both inclusive edges, and no stale advice after a setup change',()=>{
+ const s=advance(measure(firstRun(146))),input=s.rows[0].input;
+ const preview=require('../workshop-view.js').preview;
+ const hint=(seconds,settings=input,auto=false)=>view.secondWaferHint(s,preview(s,settings,seconds),g.estimateWarning(s,settings),auto);
+ assert.match(hint(146),/늘려/);
+ assert.match(hint(157),/규격 안/);
+ assert.match(hint(187),/줄여/);
+ for(const removal of Object.values(g.orderBounds(g.orderSpec(s)))){
+  assert.match(view.secondWaferHint(s,{seconds:157,removal}),/규격 안/);
+ }
+ for(const key of ['pressure','wafer_rotation_pct','stage_rotation_pct','slurry_c_pct']){
+  const message=hint(146,{...input,[key]:input[key]+1});
+  assert.match(message,/조건/);
+  assert.doesNotMatch(message,/늘려|줄여|규격 안/);
+ }
+ assert.match(hint(187,input,true),/종점/);
+ assert.match(view.secondWaferHint(s,{seconds:240,removal:100}),/최대/);
+ assert.match(view.secondWaferHint(s,{seconds:30,removal:200}),/최소/);
+ assert.equal(view.secondWaferHint(run(s,157),{}),'');
+});
+test('measurement feedback handles restart, older samples, maintenance, stop and the last blank',()=>{
+ const feedback=(s,n=s.rows.length)=>view.measurementFeedback(s,g.visibleRows(s)[n-1]);
+ const restart=measure(run(g.create(2),120));
+ assert.match(feedback(restart),/재시작.*\n.*바로 늘리면/);
+ const old=advance(run(g.create(1),130));
+ const newer=advance(measure(run(old,140)));
+ assert.match(feedback(act(newer,'measure',{wafer:1}),1),/W2/);
+ assert.match(feedback(act(act(old,'service'),'measure',{wafer:1})),/교체 전/);
+ const changed=advance(run(old,140,{input:g.settings({pressure:260})}));
+ assert.match(feedback(act(changed,'measure',{wafer:1}),1),/조건이 바뀌/);
+ const stopped=measure(run(advance(measure(run(g.create(0,{endpoint:1}),140))),240));
+ assert.match(feedback(stopped),/종점 감지/);
+ let s=g.create(1);
+ for(let i=1;i<6;i++)s=advance(run(s,130));
+ assert.match(feedback(measure(run(s,130))),/최종 검사/);
+});

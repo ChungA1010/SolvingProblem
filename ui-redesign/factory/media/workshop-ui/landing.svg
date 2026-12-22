@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 76">
+  <title>헤드 안착</title>
+  <ellipse cx="48" cy="67" rx="34" ry="3" fill="#324d4126"/>
+  <g stroke="#263f39" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 52v5c0 12 68 12 68 0v-5Z" fill="#526f67"/>
+    <ellipse cx="48" cy="52" rx="34" ry="9" fill="#bbcbb2"/>
+    <ellipse cx="48" cy="51" rx="25" ry="6" fill="#8db7bd" stroke-width="1.5"/>
+    <path d="M22 25v10c0 9 52 9 52 0V25Z" fill="#437567"/>
+    <path d="M22 29c0 9 52 9 52 0v5c0 10-52 10-52 0Z" fill="#f6bf6d" stroke-width="1.5"/>
+    <ellipse cx="48" cy="24" rx="26" ry="8" fill="#86b09c"/>
+    <path d="M40 9h16v14c0 4-16 4-16 0Z" fill="#b6ccc4"/>
+    <ellipse cx="48" cy="9" rx="8" ry="3" fill="#e8e8cd"/>
+    <path d="M11 23v17l-5-6m5 6 5-6m69-11v17l-5-6m5 6 5-6" fill="none" stroke="#a85c29" stroke-width="3"/>
+  </g>
+</svg>
