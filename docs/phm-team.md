@@ -24,7 +24,7 @@ node .github/phm-team/demo.mjs
 3. **팀 게시판을 확인한다.** 기본 브랜치에 `.github/workflows/phm-team.yml`이 추가되거나 변경되면 자동 검사를 거쳐 [팀 참여 이슈](https://github.com/ChungA1010/SolvingProblem/issues?q=is%3Aissue+is%3Aopen+label%3Aphm%3Ateam) 한 개와 라벨 여섯 개를 준비한다. 복구할 때는 [PHM team](https://github.com/ChungA1010/SolvingProblem/actions/workflows/phm-team.yml)에서 **Run workflow**를 누르고 기본 브랜치를 선택한다. 재실행하면 기존 항목을 재사용한다. 다른 작업 이슈는 바꾸지 않는다.
 4. **팀원을 초대한다.** 저장소의 **Settings → Collaborators → Add people**에서 각자의 GitHub 아이디를 확인하고 초대한다. 팀원은 초대를 수락한다. 배정 명령을 사용할 계정에 이 저장소 쓰기 권한이 있어야 한다. 공개 저장소의 이슈와 PR은 외부에서도 읽을 수 있다.
 5. **작은 작업 하나를 연다.** [Issues](https://github.com/ChungA1010/SolvingProblem/issues)에서 **New issue → CMP Lab 팀 작업**을 선택한다. 원하는 결과, 수정 범위, 검사 방법을 쓰고 아래 라벨 중 **한 개**만 붙인다. 기존 이슈는 팀장이 범위를 확인하고 라벨을 붙인 경우에만 대기열에 들어간다.
-6. **팀원에게 [시작 프롬프트](START_PROMPTS.md)를 보낸다.** 0번으로 연결만 확인한다. 팀장이 역할을 정하면 1번으로 등록한다. 2번은 한 건을 처리할 때만 쓴다. 노트북에서 Git과 Node.js를 사용한다. GitHub CLI를 쓰는 사람은 자기 계정으로 `gh auth login`을 마친다. CLI가 없다면 시작 문서의 GitHub 연결 절차를 쓴다.
+6. **팀원에게 [시작 프롬프트](START_PROMPTS.md)를 보낸다.** 0번으로 연결만 확인한다. 팀장이 역할을 정하면 1번으로 등록한다. 2번은 수동 한 건, 3번은 [자동 대기](AUTO_WORK.md)에 사용한다. 자동 대기에는 gh와 본인의 AI CLI가 필요하다. 노트북에서 Git과 Node.js를 사용한다. GitHub CLI를 쓰는 사람은 자기 계정으로 `gh auth login`을 마친다. CLI가 없다면 시작 문서의 GitHub 연결 절차를 쓴다.
 7. **첫 인수인계를 확인한다.** 한 사람이 작업 이슈 담당자가 되고 PR의 검토 요청에 다른 계정이 표시되는지 확인한다. 검토자는 변경 내역과 검사를 확인한다. 병합 여부는 사람이 결정한다.
 
 ### 처음 시험할 이슈 예시

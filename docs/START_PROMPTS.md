@@ -1,6 +1,6 @@
 # 팀원에게 보낼 시작 프롬프트
 
-처음에는 **0번만** 보낸다. 역할이 정해진 뒤 **1번**으로 등록하고, 실제로 한 건을 맡고 싶을 때 **2번**을 보낸다. [팀 게시판](https://github.com/ChungA1010/SolvingProblem/issues?q=is%3Aissue+is%3Aopen+label%3Aphm%3Ateam) · [작업](https://github.com/ChungA1010/SolvingProblem/issues) · [검토](https://github.com/ChungA1010/SolvingProblem/pulls) · [운영 안내](phm-team.md)
+처음에는 **0번만** 보낸다. 역할이 정해진 뒤 **1번**으로 등록하고, 한 건만 진행하면 **2번**, 자동으로 대기하려면 **3번**을 한 번 보낸다. [팀 게시판](https://github.com/ChungA1010/SolvingProblem/issues?q=is%3Aissue+is%3Aopen+label%3Aphm%3Ateam) · [작업](https://github.com/ChungA1010/SolvingProblem/issues) · [검토](https://github.com/ChungA1010/SolvingProblem/pulls) · [운영 안내](phm-team.md)
 
 ## 0. 처음 연결할 때
 
@@ -48,4 +48,14 @@ ChungA1010/SolvingProblem 팀 작업을 위한 연결만 점검해 줘.
 요청 기능은 <기능 설명>이야. 현재 코드와 열린 이슈를 대조하고 AGENTS.md에 따라 한 PR로 검증할 수 있는 일들로 나눠 줘. 중복, 선행 조건, 역할 라벨 후보, 변경할 파일, 유지할 동작과 완료 검사를 표로 보여 줘. 아직 이슈를 올리거나 사람을 지정하지 마.
 ```
 
-실제로 발행하려면 “합의한 이슈만 GitHub에 만들어 줘. 선행 작업이 끝난 것만 역할 라벨을 하나씩 붙이고 개인은 지정하지 마”라고 요청한다. 팀원마다 2번을 실행하면 자기 계정으로 다음 일을 가져온다. `next --wait`는 빈 대기열을 1분 간격으로 최대 5분 확인한다. 다른 컴퓨터의 AI를 원격 실행하지 않는다.
+실제로 발행하려면 “합의한 이슈만 GitHub에 만들어 줘. 선행 작업이 끝난 것만 역할 라벨을 하나씩 붙이고 개인은 지정하지 마”라고 요청한다. 수동 모드는 2번을 실행하면 자기 계정으로 다음 일을 가져온다. `next --wait`는 빈 대기열을 1분 간격으로 최대 5분 확인한다. 다른 컴퓨터의 AI를 원격 실행하지 않는다.
+
+## 3. 자동으로 다음 이슈를 받으려면 한 번만 실행
+
+[동작과 제한](AUTO_WORK.md)을 먼저 읽는다. 0번과 1번을 마친 팀원이 자기 컴퓨터에서 선택한다. 이 명령은 개인 AI 사용과 이슈 담당 요청, 브랜치 게시, 초안 PR 생성을 허용한다.
+
+```text
+내 컴퓨터에서 팀 작업 자동 대기를 시작해 줘. AGENTS.md와 docs/AUTO_WORK.md를 읽고 node .github/phm-team/doctor.mjs 로 내 계정과 등록한 역할을 확인해. gh와 등록된 AI CLI가 로그인돼 있고 역할이 정해져 있으면 node .github/phm-team/watch.mjs start --draft 를 한 번만 실행해. status로 백그라운드 실행을 확인하고 중지 방법을 알려줘. 내 계정의 역할을 추측하거나 바꾸지 마. 자동 허용 이슈 한정으로 개인 AI 호출, 담당 요청, 작업 브랜치와 초안 PR 게시를 허용해. 병합과 배포는 하지 마. 부족한 설정이 있으면 알려줘.
+```
+
+중지는 `node .github/phm-team/watch.mjs stop`이다. 컴퓨터를 재시작했다면 상태를 확인하고 필요할 때 3번을 다시 실행한다. 팀장은 [자동 작업 발행 예시](AUTO_WORK.md)를 따른다.

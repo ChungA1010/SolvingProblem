@@ -11,7 +11,7 @@ node .github/phm-team/export.mjs OWNER/REPO ../team-kit
 3. 아래 프롬프트로 프로젝트 전용 내용을 채운다. `project.json`의 `repository`와 `phm-team.yml`의 저장소 조건이 일치해야 한다. `protected`는 변경 금지, `appendOnly`는 새 하위 폴더만 검토 후 추가, `review`는 검토 경고다. 경로는 루트 상대 파일명 또는 `/`로 끝나는 디렉터리다. 글로브는 사용하지 않는다.
 4. GitHub.com 원격을 origin으로 둔 새 저장소 루트에서 아래 검사를 실행한다. 새 서비스의 테스트 워크플로는 따로 유지한다. 기본 제공 역할 분류는 web, model, docs, any다. 분류 자체를 바꾸면 team.mjs, agent.mjs, 실습과 테스트, 라벨·프롬프트를 함께 맞춘다. 개인 배정은 복제하지 않는다.
 5. Issues와 Actions를 켜고 PR로 변경을 검토한다. 기본 브랜치에 반영한 뒤 PHM team 실행과 팀 이슈 한 개, 라벨 여섯 개를 확인한다. 필요하면 기본 브랜치에서 Run workflow를 실행한다. 새 저장소 권한과 초대, 승인 필수 여부는 별도로 설정한다.
-6. `docs/START_PROMPTS.md`의 0번으로 두 사람이 연결하고 역할이 정해지면 1번을 쓴다. 작은 작업 하나로 단독 배정, 별도 브랜치 푸시, PR 검토 요청, 다른 계정의 재현을 확인한다.
+6. `docs/START_PROMPTS.md`의 0번으로 두 사람이 연결하고 역할이 정해지면 1번을 쓴다. 개인 소유 저장소는 [자동 작업](AUTO_WORK.md)을 확인한 후 3번으로 대기할 수 있다. 작은 작업 하나로 단독 배정, 별도 브랜치 푸시, PR 검토 요청, 다른 계정의 재현을 확인한다.
 
 ```sh
 node .github/phm-team/doctor.mjs --offline
