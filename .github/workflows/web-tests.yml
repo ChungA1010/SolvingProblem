@@ -10,12 +10,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: ui-redesign   # the rest of the repository (frozen model runs, about 600 MB) is not needed here
+          sparse-checkout: |
+            ui-redesign
+            .github/phm-team
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
           package-manager-cache: false
+      - run: node --test .github/phm-team/team.test.mjs
       - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
         working-directory: ui-redesign
       - run: node --test "*/tests/*.test.cjs" "tests/*.test.cjs"   # every part keeps its tests in its own folder

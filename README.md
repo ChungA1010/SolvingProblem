@@ -1,5 +1,7 @@
 # CMP Virtual Lab ML
 
+[팀원용 시작 프롬프트](docs/START_PROMPTS.md) | [팀 하네스 설정과 실습](docs/phm-team.md)
+
 ## CMP Lab 교육용 웹사이트
 
 **[웹사이트 열기](https://cmp-lab-semiholic-2026.a4991698.chatgpt.site)** · **[웹 소스와 실행 안내](ui-redesign/README.md)**
