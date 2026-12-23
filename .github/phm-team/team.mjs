@@ -104,7 +104,7 @@ export async function initialize(api) {
     labels: [hubLabel],
     body: [
       '### 처음 오셨다면',
-      '저장소 초대를 수락하고 [팀원용 프롬프트](https://github.com/' + repo + '/blob/HEAD/docs/START_PROMPTS.md)에서 0번을 먼저 실행하세요. 역할이 정해지면 1번을 평소 쓰는 에이전트에 붙여 넣으세요.',
+      '저장소 초대를 수락하고 [팀원용 프롬프트](https://github.com/' + repo + '/blob/HEAD/docs/START_PROMPTS.md)에서 0번을 먼저 실행하세요. 역할이 정해지면 1번으로 등록하세요. 수동 작업은 2번, 자동 대기는 3번을 사용하세요.',
       '직접 등록할 때는 이 이슈에 `/phm join web codex`처럼 한 줄로 댓글을 답니다. 역할은 web, model, docs, any 중 하나이고 도구는 codex, claude, agy, kiro 중 하나입니다. 잠시 빠질 때는 `/phm away`를 남깁니다.',
       '### 작업을 맡거나 넘길 때',
       '[작업 이슈](https://github.com/' + repo + '/issues)에서 `/phm claim` 후 본인이 단독 담당자인지 확인하세요. PR에 연결한 이슈와 다른 검토자를 명시하세요.',

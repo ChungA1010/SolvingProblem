@@ -6,9 +6,9 @@ import { repo, validate } from './config.mjs';
 // An allowlist, not a copy of the worktree. No git, network, credentials or local state.
 const root = new URL('../../', import.meta.url);
 const sources = [
-  'AGENTS.md', 'CLAUDE.md', '.agents/rules/phm-team.md', 'docs/REUSE.md', 'docs/START_PROMPTS.md',
+  'AGENTS.md', 'CLAUDE.md', '.agents/rules/phm-team.md', 'docs/AUTO_WORK.md', 'docs/REUSE.md', 'docs/START_PROMPTS.md',
   '.github/workflows/phm-team.yml', '.github/workflows/team-check.yml', '.github/ISSUE_TEMPLATE/phm-work.md',
-  ...['agent', 'config', 'demo', 'doctor', 'export', 'policy', 'run', 'team', 'team.test', 'safeguards.test']
+  ...['agent', 'automatic', 'automatic.test', 'watch', 'config', 'demo', 'doctor', 'export', 'policy', 'run', 'team', 'team.test', 'safeguards.test']
     .map(name => '.github/phm-team/' + name + '.mjs'),
 ];
 const templates = {
@@ -36,7 +36,7 @@ export function exportKit(repository, destination) {
     'Issues와 Actions를 활성화한다. 기본 브랜치의 PHM team에서 라벨과 게시판을 초기화한다.',
     '팀장은 쓰기 권한으로 계정을 초대한다. 각자 초대를 수락하고 0번으로 연결한다. 역할을 정한 후 1번으로 등록한다.',
     '이슈에 lane:web, lane:model, lane:docs, lane:any 중 하나를 붙인다. 선행 작업이 끝날 때까지 라벨을 보류한다.',
-    '2번을 실행해 한 건씩 맡는다. 본인이 단독 담당자인지 확인하고 PR에 Closes #번호를 쓴다. 다른 계정이 검토한다.',
+    '수동 작업은 2번, 개인 소유 저장소 자동 대기는 docs/AUTO_WORK.md 확인 후 3번을 사용한다. 본인이 단독 담당자인지 확인하고 PR에 Closes #번호를 쓴다. 다른 계정이 검토한다.',
     '참여 이슈에는 /phm join 역할 도구 또는 /phm away, 작업 이슈에는 /phm claim, /phm block 사유, /phm resume, /phm release 인계내용을 쓴다.',
     'node .github/phm-team/demo.mjs 로 두 사람의 배정·인계·검토를 오프라인에서 실습한다.', '',
   ].join('\n'));

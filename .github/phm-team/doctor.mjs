@@ -7,7 +7,7 @@ import { briefing, hubLabel, blockedLabel, lanes, list } from './team.mjs';
 
 export const steering = ['product', 'tech', 'structure', 'roles', 'constraints', 'conventions', 'quality'];
 export function checkFiles() {
-  const files = ['AGENTS.md', 'CLAUDE.md', '.agents/rules/phm-team.md', 'docs/START_PROMPTS.md',
+  const files = ['AGENTS.md', 'CLAUDE.md', '.agents/rules/phm-team.md', 'docs/START_PROMPTS.md', 'docs/AUTO_WORK.md',
     'docs/decisions/README.md', 'docs/contracts/README.md', 'docs/phm-team.md',
     ...steering.map(key => '.kiro/steering/' + key + '.md')];
   for (const path of files) {
