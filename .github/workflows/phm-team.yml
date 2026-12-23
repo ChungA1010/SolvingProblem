@@ -1,0 +1,47 @@
+name: PHM team
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/phm-team.yml
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  coordinate:
+    if: >-
+      github.repository == 'ChungA1010/SolvingProblem' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name == 'workflow_dispatch' || github.event_name == 'push' ||
+       (github.run_attempt == '1' && !github.event.issue.pull_request &&
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+        (startsWith(github.event.comment.body, '/phm claim') ||
+         startsWith(github.event.comment.body, '/phm block') ||
+         startsWith(github.event.comment.body, '/phm resume') ||
+         startsWith(github.event.comment.body, '/phm release'))))
+    concurrency:
+      group: phm-team-${{ github.event.issue.number || 'setup' }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/phm-team
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check team rules before initializing the board
+        if: github.event_name != 'issue_comment'
+        run: node --test .github/phm-team/team.test.mjs
+      - name: Coordinate GitHub issues from trusted repository code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/phm-team/run.mjs action
