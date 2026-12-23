@@ -1,6 +1,6 @@
 # CMP Virtual Lab ML
 
-[팀원용 시작 프롬프트](docs/START_PROMPTS.md) | [팀 하네스 설정과 실습](docs/phm-team.md)
+[팀원용 시작 프롬프트](docs/START_PROMPTS.md) | [팀 하네스 설정과 실습](docs/phm-team.md) | [코드 지도](docs/architecture.md) | [공통 규칙](AGENTS.md) | [다른 프로젝트에 적용](docs/REUSE.md)
 
 ## CMP Lab 교육용 웹사이트
 

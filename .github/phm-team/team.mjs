@@ -1,3 +1,4 @@
+import { repo, agents } from './config.mjs';
 // GitHub Issues hold the shared state. Agent programs and credentials stay on each laptop.
 export const hubLabel = 'phm:team';
 export const blockedLabel = 'phm:blocked';
@@ -20,8 +21,8 @@ export function roster(comments) {
     const login = comment.user.login.toLowerCase();
     const command = comment.body.trim();
     if (command === '/phm away') members.delete(login);
-    const match = command.match(/^\/phm join (\w+) (codex|claude|agy)$/);
-    if (match && lanes.includes(match[1])) members.set(login, { lane: match[1], agent: match[2] });
+    const match = command.match(/^\/phm join (\w+) (\w+)$/);
+    if (match && agents.includes(match[2]) && lanes.includes(match[1])) members.set(login, { lane: match[1], agent: match[2] });
   }
   return members;
 }
@@ -74,7 +75,7 @@ export async function handle(api, event) {
   return '작업을 재개할 수 있습니다.';
 }
 
-async function list(api, path) {
+export async function list(api, path) {
   const rows = [];
   for (let page = 1; ; page++) {
     const result = await api(`${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`);
@@ -103,12 +104,12 @@ export async function initialize(api) {
     labels: [hubLabel],
     body: [
       '### 처음 오셨다면',
-      '저장소 초대를 수락하고 [팀원용 프롬프트](https://github.com/ChungA1010/SolvingProblem/blob/HEAD/docs/START_PROMPTS.md)에서 0번과 본인 역할 한 줄을 평소 쓰는 에이전트에 붙여 넣으세요.',
-      '직접 등록할 때는 이 이슈에 `/phm join web codex`처럼 한 줄로 댓글을 답니다. 역할은 web, model, docs, any 중 하나이고 도구는 codex, claude, agy 중 하나입니다. 잠시 빠질 때는 `/phm away`를 남깁니다.',
+      '저장소 초대를 수락하고 [팀원용 프롬프트](https://github.com/' + repo + '/blob/HEAD/docs/START_PROMPTS.md)에서 0번을 먼저 실행하세요. 역할이 정해지면 1번을 평소 쓰는 에이전트에 붙여 넣으세요.',
+      '직접 등록할 때는 이 이슈에 `/phm join web codex`처럼 한 줄로 댓글을 답니다. 역할은 web, model, docs, any 중 하나이고 도구는 codex, claude, agy, kiro 중 하나입니다. 잠시 빠질 때는 `/phm away`를 남깁니다.',
       '### 작업을 맡거나 넘길 때',
-      '[작업 이슈](https://github.com/ChungA1010/SolvingProblem/issues)에서 `/phm claim` 후 본인이 단독 담당자인지 확인하세요. PR에 연결한 이슈와 다른 검토자를 명시하세요.',
+      '[작업 이슈](https://github.com/' + repo + '/issues)에서 `/phm claim` 후 본인이 단독 담당자인지 확인하세요. PR에 연결한 이슈와 다른 검토자를 명시하세요.',
       '작업 이슈에 `/phm block 사유`로 보류하고 `/phm resume`으로 재개합니다. 인계할 때는 `/phm release 브랜치와 다음 단계`를 남깁니다.',
-      '여기는 공개 게시판입니다. 비밀값, 개인정보, 원본 데이터는 게시하지 마세요. [팀 운영 안내](https://github.com/ChungA1010/SolvingProblem/blob/HEAD/docs/phm-team.md)',
+      '비밀값, 개인정보, 원본 데이터는 게시하지 마세요. [팀 운영 안내](https://github.com/' + repo + '/blob/HEAD/docs/phm-team.md)',
     ].join('\n\n'),
   });
 }
