@@ -1,10 +1,11 @@
-// Run inside the user's existing Codex, Claude Code or Antigravity session.
+// Run inside the user's existing Codex, Claude Code, Kiro or Antigravity session.
 // No second model process, stored tokens, checkout changes, pushes or merges.
 import { execFileSync } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { briefing, formatBoard, lanes } from './team.mjs';
 
-const repo = 'ChungA1010/SolvingProblem';
+import { repo, agents, verifyOrigin } from './config.mjs';
+verifyOrigin(execFileSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8' }));
 const [command = 'status', arg, ...rest] = process.argv.slice(2);
 
 function gh(...args) {
@@ -60,8 +61,8 @@ if (command === 'next') {
   if (command === 'status') show(state);
   else if (!state.hub) throw new Error('팀 이슈가 없습니다. 먼저 PHM team을 초기화하세요.');
   else if (command === 'join') {
-    if (!lanes.includes(arg) || rest.length !== 1 || !['codex', 'claude', 'agy'].includes(rest[0])) {
-      throw new Error('Usage: join <web|model|docs|any> <codex|claude|agy>');
+    if (!lanes.includes(arg) || rest.length !== 1 || !agents.includes(rest[0])) {
+      throw new Error('Usage: join <web|model|docs|any> <codex|claude|agy|kiro>');
     }
     const member = state.members.get(login);
     if (member?.lane !== arg || member.agent !== rest[0]) {

@@ -1,6 +1,6 @@
 # CMP Lab 팀 하네스 시작하기
 
-팀원마다 자기 컴퓨터에서 Codex, Claude Code, Antigravity 중 하나를 연다. **GitHub 이슈는 업무 목록이고, 담당자 칸은 누가 작업 중인지 보여 준다.** 작업 결과는 PR로 넘긴다. 다른 팀원의 에이전트는 자신의 차례에 검토 요청을 읽는다. 누군가의 컴퓨터나 AI 계정에 원격 접속할 필요가 없다.
+팀원마다 자기 컴퓨터에서 Codex, Claude Code, Kiro, Antigravity 중 하나를 연다. **GitHub 이슈는 업무 목록이고, 담당자 칸은 누가 작업 중인지 보여 준다.** 작업 결과는 PR로 넘긴다. 다른 팀원의 에이전트는 자신의 차례에 검토 요청을 읽는다. 누군가의 컴퓨터나 AI 계정에 원격 접속할 필요가 없다.
 
 ## 먼저 두 사람의 흐름을 내 컴퓨터에서 보기
 
@@ -24,7 +24,7 @@ node .github/phm-team/demo.mjs
 3. **팀 게시판을 확인한다.** 기본 브랜치에 `.github/workflows/phm-team.yml`이 추가되거나 변경되면 자동 검사를 거쳐 [팀 참여 이슈](https://github.com/ChungA1010/SolvingProblem/issues?q=is%3Aissue+is%3Aopen+label%3Aphm%3Ateam) 한 개와 라벨 여섯 개를 준비한다. 복구할 때는 [PHM team](https://github.com/ChungA1010/SolvingProblem/actions/workflows/phm-team.yml)에서 **Run workflow**를 누르고 기본 브랜치를 선택한다. 재실행하면 기존 항목을 재사용한다. 다른 작업 이슈는 바꾸지 않는다.
 4. **팀원을 초대한다.** 저장소의 **Settings → Collaborators → Add people**에서 각자의 GitHub 아이디를 확인하고 초대한다. 팀원은 초대를 수락한다. 배정 명령을 사용할 계정에 이 저장소 쓰기 권한이 있어야 한다. 공개 저장소의 이슈와 PR은 외부에서도 읽을 수 있다.
 5. **작은 작업 하나를 연다.** [Issues](https://github.com/ChungA1010/SolvingProblem/issues)에서 **New issue → CMP Lab 팀 작업**을 선택한다. 원하는 결과, 수정 범위, 검사 방법을 쓰고 아래 라벨 중 **한 개**만 붙인다. 기존 이슈는 팀장이 범위를 확인하고 라벨을 붙인 경우에만 대기열에 들어간다.
-6. **팀원에게 [시작 프롬프트](START_PROMPTS.md)를 보낸다.** 0번 공통 명령과 1번에서 각자 역할 한 줄을 쓴다. 노트북에서 Git과 Node.js를 사용한다. GitHub CLI를 쓰는 사람은 자기 계정으로 `gh auth login`을 마친다. CLI가 없다면 시작 문서의 GitHub 연결 절차를 쓴다.
+6. **팀원에게 [시작 프롬프트](START_PROMPTS.md)를 보낸다.** 0번으로 연결만 확인한다. 팀장이 역할을 정하면 1번으로 등록한다. 2번은 한 건을 처리할 때만 쓴다. 노트북에서 Git과 Node.js를 사용한다. GitHub CLI를 쓰는 사람은 자기 계정으로 `gh auth login`을 마친다. CLI가 없다면 시작 문서의 GitHub 연결 절차를 쓴다.
 7. **첫 인수인계를 확인한다.** 한 사람이 작업 이슈 담당자가 되고 PR의 검토 요청에 다른 계정이 표시되는지 확인한다. 검토자는 변경 내역과 검사를 확인한다. 병합 여부는 사람이 결정한다.
 
 ### 처음 시험할 이슈 예시
@@ -84,4 +84,8 @@ node .github/phm-team/demo.mjs
 - **팀 이슈가 없다** — 기본 브랜치에 병합했는지, 초기화 실행이 성공했는지 확인한다. [GitHub의 issue_comment 실행 조건](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#issue_comment)을 따른다.
 - **배정이 되지 않는다** — 초대 수락, 쓰기 권한, 팀 참여 댓글, 역할 라벨 한 개, 기존 담당자와 PR을 차례로 확인한다. [담당자 API](https://docs.github.com/en/rest/issues/assignees#add-assignees-to-an-issue)가 요청한 사용자를 반영했는지 다시 읽는다.
 - **공개 현황만 확인하고 싶다** — `node .github/phm-team/run.mjs board 내아이디`를 쓴다. 공개 API 요청 한도에 걸리면 로그인한 GitHub CLI의 `status`를 사용한다.
-- **하네스를 수정했다** — `node --test .github/phm-team/team.test.mjs`와 `node .github/phm-team/demo.mjs`를 먼저 실행한다.
+- **하네스를 수정했다** — `node --test .github/phm-team/*.test.mjs`와 `node .github/phm-team/demo.mjs`를 먼저 실행한다.
+
+## 첫 연결과 규칙 변경
+
+루트에서 `node .github/phm-team/doctor.mjs`로 로그인, 계정의 쓰기 권한 표시, 라벨, 게시판, 역할을 읽는다. `--offline`은 로컬 파일과 원격 주소만 본다. 첫 작업에서 실제 배정과 푸시를 확인한다. [다른 저장소에 적용하는 방법](REUSE.md)에서 경로 정책과 검토 경고의 범위를 확인한다.

@@ -1,9 +1,10 @@
+import { repo } from './config.mjs';
 import { readFileSync } from 'node:fs';
 import { briefing, formatBoard, handle, initialize } from './team.mjs';
 
 const [command, login] = process.argv.slice(2);
 const automated = command === 'action' && process.env.GITHUB_ACTIONS === 'true';
-const repo = automated ? process.env.GITHUB_REPOSITORY : 'ChungA1010/SolvingProblem';
+if (automated && process.env.GITHUB_REPOSITORY?.toLowerCase() !== repo.toLowerCase()) throw new Error('Repository mismatch');
 
 async function api(path, method = 'GET', data) {
   if (!automated && method !== 'GET') throw new Error('Local board is read-only.');

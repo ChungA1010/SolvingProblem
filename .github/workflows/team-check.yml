@@ -1,0 +1,38 @@
+name: Team safeguards
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            .agents
+            .kiro/steering
+            docs
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check merge against the base branch's policy
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD^1)" = "$BASE"
+          dir=.github/phm-team
+          if git cat-file -e "$BASE:$dir/policy.mjs" 2>/dev/null; then
+            for file in policy.mjs config.mjs project.json; do
+              git show "$BASE:$dir/$file" > "$RUNNER_TEMP/$file"
+            done
+            dir=$RUNNER_TEMP
+          fi
+          node "$dir/policy.mjs" --base "$BASE"
+      - run: node .github/phm-team/doctor.mjs --offline
+      - run: node --test .github/phm-team/*.test.mjs

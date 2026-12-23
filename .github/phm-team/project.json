@@ -1,0 +1,42 @@
+{
+  "repository": "ChungA1010/SolvingProblem",
+  "protected": [
+    "data/",
+    "artifacts/runtime_v1/",
+    "baselines/"
+  ],
+  "appendOnly": [
+    "runs/"
+  ],
+  "review": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".agents/",
+    ".kiro/",
+    ".github/",
+    "docs/contracts/",
+    "docs/decisions/",
+    "docs/START_PROMPTS.md",
+    "docs/protocol-decisions.md",
+    "docs/team-comparison-protocol.md",
+    "docs/measurement-cycle-protocol.md",
+    "src/cmp_ml/api.py",
+    "src/cmp_ml/runtime.py",
+    "src/cmp_ml/storage.py",
+    "src/cmp_ml/measurement_api.py",
+    "src/cmp_ml/measurement_replay.py",
+    "src/cmp_ml/data.py",
+    "src/cmp_ml/team_preprocessing.py",
+    "src/cmp_ml/experiment.py",
+    "tools/run_team_comparison.py",
+    "ui-redesign/factory/mrr-state.js",
+    "ui-redesign/tools/site-files.cjs",
+    "unity/CmpDemo/Assets/CmpLab/CmpApiClient.cs",
+    "pyproject.toml",
+    "requirements.lock.txt",
+    "requirements-service.lock.txt",
+    "ui-redesign/package.json",
+    "ui-redesign/package-lock.json",
+    "unity/CmpDemo/Packages/"
+  ]
+}
