@@ -210,7 +210,7 @@
      <ul><li><b>측정</b>하면 모델이 지금 장비 상태를 알게 됩니다.</li><li>모델은 다음 장의 MRR을 <b>예측</b>합니다(10번 중 9번은 들어오는 범위와 함께).</li><li>예측에 맞춰 <b>연마 시간</b>을 고칩니다. 이것이 공장의 Run-to-Run 보정입니다.</li></ul>
      <p class="evidence">하지만 측정은 비싸고, 장비가 쉬거나 패드를 바꾸면 상태가 갑자기 달라집니다. 그래서 <b>운영 전략</b>이 필요합니다.</p>`,
     `<p class="kicker">3/3 · 이렇게 실습합니다</p><h3>전략을 정하고 → 돌려 보고 → 비교</h3>
-     <ul><li>왼쪽 아래에서 <b>운영 전략</b> 다섯 가지를 고릅니다. 항목마다 실제 기록에서 확인된 근거가 적혀 있습니다.</li><li><b>▶ 24장 돌리기</b>를 누르면 몇 초 만에 하루치 공정이 돌아갑니다.</li><li>전략을 바꿔 다시 돌리면 <b>같은 장비 운</b>으로 비교됩니다. 결과 차이는 운이 아니라 전략 때문입니다.</li></ul>
+     <ul><li>왼쪽 아래에서 <b>운영 전략</b> 다섯 가지를 고릅니다. 항목마다 실제 기록에서 확인된 근거가 적혀 있습니다.</li><li><b>▶ 24장 돌리기</b>를 누르면 몇 초 만에 하루치 공정이 돌아갑니다.</li><li>전략을 바꿔 다시 돌리면 <b>같은 장비 상태</b>(웨이퍼마다 오르내리는 흐름이 똑같은 하루)로 비교됩니다. 그래서 결과 차이는 장비가 아니라 전략 때문입니다.</li></ul>
      <p>도전 과제 네 개를 달성해 보세요. 슬라이더의 파란 구간은 실제 기록으로 확인된 범위, 주황 구간은 수식·가정으로 넓힌 범위입니다.</p>`,
   ];
   async function help() { for (let i = 0; i < HELP.length; i++) { const v = await card(HELP[i], i < HELP.length - 1 ? [['건너뛰기', 'skip'], ['다음', 'next', true]] : [['시작하기', 'ok', true]]); if (v !== 'next') break; } }
@@ -220,7 +220,7 @@
   $('help').addEventListener('click', help);
   $('reseed').addEventListener('click', () => {
     if (playing) return; seed = (seed * 7919 + 13) % 100000 + 1; runs = []; renderRuns(); renderCharts(null, 0);
-    $('insights').innerHTML = '<li>장비 운을 새로 뽑았습니다. 같은 전략도 결과가 달라질 수 있어요. 한 판에는 운이 섞이기 때문에, 전략은 같은 운에서 비교해야 공정합니다.</li>'; $('run-name').textContent = '아직 돌린 전략이 없습니다';
+    $('insights').innerHTML = '<li>장비 상태를 바꿨습니다(다른 날의 장비). 같은 전략도 결과가 달라질 수 있어요. 그래서 전략은 같은 장비 상태에서 비교해야 공정합니다.</li>'; $('run-name').textContent = '아직 돌린 전략이 없습니다';
   });
   $('speed').addEventListener('click', e => {
     const b = e.target.closest('button[data-speed]'); if (!b) return;
