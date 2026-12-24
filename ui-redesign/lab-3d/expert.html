@@ -37,27 +37,11 @@
         <div class="stage-tag" id="stage-tag" hidden></div>
       </div>
       <div class="panel" id="strategy">
-        <h2>운영 전략 <span class="muted">정하고 → 24장 돌려 보고 → 비교</span></h2>
-        <div class="var">
-          <div class="var-head"><b>측정 주기</b><div class="seg" data-key="period"><button data-v="1">매 장</button><button data-v="2">2장마다</button><button data-v="3">3장마다</button><button data-v="5">5장마다</button><button data-v="0">안 함</button></div></div>
-          <p class="why">측정해야 모델이 장비 상태를 따라갑니다. 실제 기록에서 측정 간격이 1→5→10장으로 늘면 예측 오차가 2.7→3.7→4.3으로 커졌습니다. 대신 측정 1회 = −2점.</p>
-        </div>
-        <div class="var">
-          <div class="var-head"><b>보정 강도</b><input type="range" id="gain" min="0" max="100" step="10" value="100"><b class="num" id="gain-v">100%</b></div>
-          <p class="why">연마 시간을 예측에 얼마나 맞출지. 0%는 레시피 시간(222초) 고정, 100%는 "목표 ÷ 예측 MRR" 그대로. 측정이 드물면 예측이 낡아서, 너무 세게 따르면 오히려 흔들릴 수 있습니다.</p>
-        </div>
-        <div class="var">
-          <div class="var-head"><b>휴지 후 첫 장</b><div class="seg" data-key="afterRest"><button data-v="none">그대로</button><button data-v="shorten">시간 2.7% 줄이기</button><button data-v="dummy">더미 웨이퍼 먼저</button></div></div>
-          <p class="why">실제 기록에서 8분 넘게 쉰 뒤 첫 장은 평균 2.8% 빨리 깎였고, 둘째 장부터 평소로 돌아왔습니다(71장). 공장의 보정 제어기는 쉬었다는 걸 모릅니다. 더미 웨이퍼는 이 첫 장을 대신 깎지만 1장 = −5점.</p>
-        </div>
-        <div class="var">
-          <div class="var-head"><b>패드 교체 기준</b><div class="seg" data-key="padAt"><button data-v="0.6">사용량 60%</button><button data-v="0.8">80%</button><button data-v="">교체 안 함</button></div></div>
-          <p class="why">패드는 쓸수록 조금씩 느려지고, 새 패드 첫 장은 약 1.4% 빨랐습니다(실제 기록). 100% = 기록에서 가장 오래 쓴 패드. 교체 1회 = 20분 정지, −15점.</p>
-        </div>
-        <div class="var">
-          <div class="var-head"><b>오늘의 장비 상황</b><div class="seg" data-key="scenario"><button data-v="low">휴지 적음 (1번)</button><button data-v="mid">보통 (2번)</button><button data-v="high">잦음 (4번)</button></div></div>
-          <p class="why">교대·점검으로 장비가 40분씩 멈추는 횟수입니다. 내가 정하는 게 아니라 주어지는 환경입니다.</p>
-        </div>
+        <h2>운영 전략 <span class="muted">내가 정합니다</span></h2>
+        <div id="vars-plan"></div>
+        <h2 class="sub">오늘의 장비 상황 <span class="muted">주어지는 환경입니다</span></h2>
+        <div id="vars-day"></div>
+        <p class="legend-zone"><i class="z-in"></i>실제 기록으로 확인된 범위 <i class="z-out"></i>기록 밖: 수식 외삽·가정</p>
         <div class="run-row"><button type="button" class="btn primary wide" id="run">▶ 이 전략으로 24장 돌리기</button><button type="button" class="btn" id="reseed" title="장비 상태의 무작위 흐름을 새로 뽑습니다. 비교표는 비워집니다.">장비 운 바꾸기</button></div>
       </div>
     </section>
@@ -75,8 +59,8 @@
       </div>
       <div class="panel">
         <h2>전략 비교 <span class="muted">같은 장비 운 · 행을 누르면 그래프를 다시 봅니다</span></h2>
-        <table class="runs"><thead><tr><th>#</th><th>전략</th><th>목표 안</th><th>측정</th><th>패드·더미</th><th>점수</th></tr></thead><tbody id="runs"><tr><td colspan="6" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr></tbody></table>
-        <p class="muted small">점수 = 목표 안 1장 +10 · 측정 1회 −2 · 패드 교체 −15 · 더미 웨이퍼 −5 (교육용 가정)</p>
+        <table class="runs"><thead><tr><th>#</th><th>전략</th><th>목표 안</th><th>측정</th><th>패드·더미</th><th>연마 시간</th><th>점수</th></tr></thead><tbody id="runs"><tr><td colspan="7" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr></tbody></table>
+        <p class="muted small">점수 = 목표 안 1장 +10 · 측정 1회 −2 · 패드 교체 −15 · 더미 웨이퍼 −5 · 연마 2분마다 −1 (교육용 가정)</p>
         <h3>도전 과제</h3>
         <ul class="quests" id="quests"></ul>
       </div>

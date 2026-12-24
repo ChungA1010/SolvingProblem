@@ -1,11 +1,18 @@
 /* CMP expert console: runs an operating strategy over 24 wafers on the wafer-to-wafer tool model (tool-model.js).
  *
- * The student does not polish wafer by wafer. They set a strategy (how often to measure, how much to trust the
- * prediction, what to do after the tool stood still, when to change the pad), run it, and compare runs on the
- * same tool luck (seed). Ratios from the tool model are turned into nm/min with `base` (display conversion).
- * The controller in the strategy does not know that the tool rested, as a run-to-run controller in a fab would not:
- * handling the first wafer after a rest is the student's choice.
- * The browser passes `Tool: window.Lab3DTool`; Node tests pass the required module.
+ * The student sets a strategy (how often to measure, how much to trust the prediction, how to handle the first wafer
+ * after a rest, when to change the pad, the polishing pressure) and a day (rests, starting pad), runs it, and compares
+ * runs on the same tool luck (seed). Ratios from the tool model are turned into nm/min with `base`.
+ *
+ * What comes from the record and what is assumed:
+ * - wafer-to-wafer tool state, pad wear, new-pad first wafer: tool-model.js (PHM 2016, A456). Pad usage beyond the
+ *   record (share > 1) continues the same linear wear: an extrapolation.
+ * - first wafer after a rest of more than 500 s: +2.76 % (team estimate); shorter rests: no effect; longer rests do not
+ *   make it bigger (the record shows no growth).
+ * - pressure: inside the record (251-270) MRR follows (P/270)^0.682, the team's coefficient. Outside, the true response
+ *   is ASSUMED to follow Preston (exponent 1) from the edge of the record, while the controller keeps using 0.682.
+ *   That mismatch is the point: outside the record the model has no evidence.
+ * - the run-to-run controller knows the pressure it set but not that the tool rested.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -15,56 +22,65 @@
 
   const C = Object.freeze({
     base: 270, target: 1000, tol: 0.05, total: 24,
-    startTime: 222,            // round(1000 / 270 * 60) s: the recipe time
-    restShare: 0.0276,         // first wafer after a rest with no unrecorded wafers between: +2.76 % (team estimate)
-    restCut: 0.973,            // "shorten after a rest" takes 2.7 % off the time
-    startPadUsage: 180,        // pad usage at the start of the day (record max 351)
-    restMinutes: 40,
-    // teaching costs, assumed: what a measurement, a pad change and a dummy wafer cost in points
-    points: { ok: 10, measure: 2, pad: 15, dummy: 5 },
+    startTime: 222,            // round(1000 / 270 * 60) s: the recipe time at the recipe pressure
+    restShare: 0.0276, restMinMinutes: 500 / 60,
+    pRef: 270, pLow: 251, sP: 0.682, alphaOut: 1,   // pressure: record range and coefficients
+    // teaching costs, assumed
+    points: { ok: 10, measure: 2, pad: 15, dummy: 5, perMinutes: 2 },   // -1 point for every 2 minutes of polishing
   });
-  const SCENARIOS = Object.freeze({ low: [13], mid: [7, 16], high: [5, 10, 15, 20] });   // wafers that come after a rest
-  const DEFAULT = Object.freeze({ period: 1, gain: 1, afterRest: 'none', padAt: null, scenario: 'mid' });
+  const DEFAULT = Object.freeze({ period: 1, gain: 1, restCut: 0, dummy: false, padAt: null, pressure: 270, rests: 2, restMinutes: 40, padStart: 0.5 });
   const r1 = v => Math.round(v * 10) / 10;
+  const modelFactor = p => Math.pow(p / C.pRef, C.sP);
+  function trueFactor(p) {
+    if (p > C.pRef) return Math.pow(p / C.pRef, C.alphaOut);
+    if (p < C.pLow) return modelFactor(C.pLow) * Math.pow(p / C.pLow, C.alphaOut);
+    return modelFactor(p);
+  }
+  const restsAt = count => Array.from({ length: count }, (_, k) => Math.round((k + 1) * C.total / (count + 1)) + 1);
 
   function run(options) {
     const { Tool, seed = 1, noise } = options, s = { ...DEFAULT, ...options.strategy };
     const m = Tool.model, seen = m.padUsageSeen;
-    const tool = Tool.create({ seed, noise, padUsage: C.startPadUsage, restOffset: C.restShare * m.mu });
+    const tool = Tool.create({ seed, noise, padUsage: s.padStart * seen, restOffset: C.restShare * m.mu });
     const prior = Math.sqrt(m.q / (1 - m.phi * m.phi) + m.r) / m.mu;
-    const rests = SCENARIOS[s.scenario] || [], history = [], events = [];
-    let measures = 0, pads = 0, dummies = 0;
+    const assumed = modelFactor(s.pressure), actual = trueFactor(s.pressure);
+    const effective = s.restMinutes >= C.restMinMinutes, rests = restsAt(s.rests), history = [], events = [];
+    let measures = 0, pads = 0, dummies = 0, seconds_total = 0;
     for (let n = 1; n <= C.total; n++) {
       if (s.padAt && tool.status.padUsage / seen >= s.padAt) { tool.replacePad(); pads++; events.push({ n, kind: 'pad' }); }
-      let rested = rests.includes(n);
-      if (rested) events.push({ n, kind: 'rest', minutes: C.restMinutes });
-      if (rested && s.afterRest === 'dummy') { tool.next({ rested: true }); dummies++; rested = false; }   // the dummy takes the first-wafer jump
+      const restHere = rests.includes(n);
+      let rested = restHere && effective;
+      if (restHere) events.push({ n, kind: 'rest', minutes: s.restMinutes });
+      if (restHere && s.dummy) { tool.next({ rested }); dummies++; rested = false; }   // the dummy takes the first-wafer jump
       const padIsNew = tool.status.padIsNew;
-      const p = tool.predict(tool.status.wafers + 1, { rested: false, afterPadChange: padIsNew });   // the controller does not know about rests
-      const ratio = p ? p.ratio : 1, low = p ? p.low : 1 - Tool.Z90 * prior, high = p ? p.high : 1 + Tool.Z90 * prior;
-      const recommended = C.target / (ratio * C.base) * 60;
-      let seconds = C.startTime + s.gain * (recommended - C.startTime);
-      if (rested && s.afterRest === 'shorten') seconds *= C.restCut;
-      seconds = Math.round(seconds);
+      const p = tool.predict(tool.status.wafers + 1, { rested: false, afterPadChange: padIsNew });
+      const ratio = (p ? p.ratio : 1) * assumed, low = (p ? p.low : 1 - Tool.Z90 * prior) * assumed, high = (p ? p.high : 1 + Tool.Z90 * prior) * assumed;
+      const recipe = C.startTime / assumed, recommended = C.target / (ratio * C.base) * 60;
+      let seconds = recipe + s.gain * (recommended - recipe);
+      if (restHere) seconds *= 1 - s.restCut;
+      seconds = Math.max(60, Math.round(seconds));
       const w = tool.next({ rested });
       const measured = s.period > 0 && n % s.period === 0;
-      if (measured) { tool.observe(w.wafer, w.ratio, { rested: w.rested, afterPadChange: w.afterPadChange }); measures++; }
-      const mrr = w.ratio * C.base, removal = mrr * seconds / 60, base = mrr * C.startTime / 60;
+      const total = w.ratio * actual;                                    // what the wafer really sees
+      if (measured) { tool.observe(w.wafer, total / assumed, { rested: w.rested, afterPadChange: w.afterPadChange }); measures++; }
+      const mrr = total * C.base, removal = mrr * seconds / 60, base = mrr * recipe / 60;
+      seconds_total += seconds;
       history.push({
-        n, seconds, measured, rested, padIsNew: w.afterPadChange, padShare: w.padUsage / seen,
+        n, seconds, measured, rested, restHere, padIsNew: w.afterPadChange, padShare: w.padUsage / seen,
         prediction: { mrr: r1(ratio * C.base), low: r1(low * C.base), high: r1(high * C.base) },
         mrr: r1(mrr), removal: Math.round(removal), ok: Math.abs(removal - C.target) <= C.target * C.tol,
         baseline: { removal: Math.round(base), ok: Math.abs(base - C.target) <= C.target * C.tol },
       });
     }
-    const ok = history.filter(h => h.ok).length, P = C.points;
+    const ok = history.filter(h => h.ok).length, P = C.points, minutes = Math.round(seconds_total / 60);
     const summary = {
-      ok, total: C.total, baselineOk: history.filter(h => h.baseline.ok).length, measures, pads, dummies,
+      ok, total: C.total, baselineOk: history.filter(h => h.baseline.ok).length, measures, pads, dummies, minutes,
       restWafers: history.filter(h => h.rested).length, restOk: history.filter(h => h.rested && h.ok).length,
-      score: ok * P.ok - measures * P.measure - pads * P.pad - dummies * P.dummy,
+      padBeyond: history.some(h => h.padShare > 1), pressureOutside: s.pressure < C.pLow || s.pressure > C.pRef,
+      score: ok * P.ok - measures * P.measure - pads * P.pad - dummies * P.dummy - Math.round(minutes / P.perMinutes),
     };
     return { strategy: s, seed, history, events, summary };
   }
 
-  return Object.freeze({ C, SCENARIOS, DEFAULT, run });
+  return Object.freeze({ C, DEFAULT, run, trueFactor, modelFactor, restsAt });
 });

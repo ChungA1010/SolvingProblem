@@ -5,12 +5,13 @@ const Tool = require('../tool-model.js');
 const S = require('../expert-sim.js');
 
 const run = (strategy, seed = 3, noise) => S.run({ Tool, seed, noise, strategy });
+const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} vs ${b}`);
 
-test('a run is 24 wafers, and measuring every k-th wafer measures 24 / k of them', () => {
-  for (const [period, n] of [[1, 24], [2, 12], [3, 8], [5, 4], [0, 0]]) {
+test('a run is 24 wafers, and measuring every k-th wafer measures floor(24 / k) of them', () => {
+  for (const period of [0, 1, 2, 5, 7, 12]) {
     const r = run({ period });
     assert.equal(r.history.length, 24);
-    assert.equal(r.summary.measures, n, `period ${period}`);
+    assert.equal(r.summary.measures, period ? Math.floor(24 / period) : 0, `period ${period}`);
   }
 });
 
@@ -19,30 +20,43 @@ test('gain 0 keeps the recipe time, so the run equals its own baseline', () => {
   assert.ok(r.history.every(h => h.seconds === S.C.startTime && h.removal === h.baseline.removal));
 });
 
-test('without noise the first wafer after a rest is 2.76 % faster, and "shorten" takes 2.7 % off its time', () => {
-  const plain = run({ gain: 0, scenario: 'mid' }, 1, false), cut = run({ gain: 0, scenario: 'mid', afterRest: 'shorten' }, 1, false);
-  const at = (r, n) => r.history[n - 1];
-  assert.ok(Math.abs(at(plain, 7).mrr / at(plain, 6).mrr - 1.0276) < 0.001);
-  assert.equal(at(cut, 7).seconds, Math.round(S.C.startTime * S.C.restCut));
-  assert.equal(at(cut, 8).seconds, S.C.startTime);
+test('a rest of more than 500 s makes the first wafer 2.76 % faster; a shorter one does nothing', () => {
+  const long = run({ gain: 0, rests: 1, restMinutes: 40 }, 1, false), short = run({ gain: 0, rests: 1, restMinutes: 5 }, 1, false);
+  const n = S.restsAt(1)[0];
+  near(long.history[n - 1].mrr / long.history[n - 2].mrr, 1.0276, 0.001, 'after a long rest');
+  near(short.history[n - 1].mrr / short.history[n - 2].mrr, 1, 0.001, 'after a short rest');
+  assert.equal(long.summary.restWafers, 1); assert.equal(short.summary.restWafers, 0);
 });
 
-test('a dummy wafer takes the jump after a rest: no product wafer counts as rested, and it costs points', () => {
-  const r = run({ scenario: 'high', afterRest: 'dummy' });
-  assert.equal(r.summary.dummies, 4);
-  assert.equal(r.summary.restWafers, 0);
-  assert.equal(r.events.filter(e => e.kind === 'rest').length, 4);
+test('"shorten" takes its share off the time of the wafer after each rest only', () => {
+  const r = run({ gain: 0, rests: 2, restCut: 0.05 }, 1, false), at = S.restsAt(2);
+  r.history.forEach(h => assert.equal(h.seconds, at.includes(h.n) ? Math.round(S.C.startTime * 0.95) : S.C.startTime));
 });
 
-test('the pad is changed when its usage reaches the chosen share of the record, and that costs points', () => {
-  const r = run({ padAt: 0.6 });
-  assert.equal(r.summary.pads, 1);
-  const n = r.events.find(e => e.kind === 'pad').n;
-  assert.ok(r.history[n - 1].padIsNew && r.history[n - 1].padShare < 0.05);
-  const P = S.C.points, s = r.summary;
-  assert.equal(s.score, s.ok * P.ok - s.measures * P.measure - s.pads * P.pad - s.dummies * P.dummy);
+test('a dummy wafer is run after every rest and costs points', () => {
+  const r = run({ rests: 4, dummy: true });
+  assert.equal(r.summary.dummies, 4); assert.equal(r.summary.restWafers, 0);
 });
 
-test('the same seed gives the same tool luck: one strategy run twice gives the same result', () => {
-  assert.deepEqual(run({ period: 2, gain: 0.5 }).history, run({ period: 2, gain: 0.5 }).history);
+test('pressure: inside the record the controller is right, outside it the true response (Preston) differs', () => {
+  near(S.trueFactor(260), S.modelFactor(260), 1e-12, 'inside');
+  assert.ok(S.trueFactor(320) > S.modelFactor(320), 'above the record the tool speeds up more than the model thinks');
+  assert.ok(S.trueFactor(220) < S.modelFactor(220), 'below the record it slows down more');
+  near(S.trueFactor(S.C.pLow), S.modelFactor(S.C.pLow), 1e-12, 'continuous at the low edge');
+  const r = run({ pressure: 320, period: 0, gain: 1 }, 1, false);
+  assert.ok(r.history.every(h => h.removal > 1000), 'unmeasured, every wafer is overpolished above the record');
+  assert.ok(r.summary.pressureOutside && r.summary.minutes < run({}, 1, false).summary.minutes);
+});
+
+test('the pad is changed at the chosen share; usage past the record is flagged', () => {
+  const r = run({ padStart: 1.1 });
+  assert.ok(r.summary.padBeyond);
+  const c = run({ padStart: 0.9, padAt: 1 });
+  assert.equal(c.summary.pads, 1);
+  const P = S.C.points, s = c.summary;
+  assert.equal(s.score, s.ok * P.ok - s.measures * P.measure - s.pads * P.pad - s.dummies * P.dummy - Math.round(s.minutes / P.perMinutes));
+});
+
+test('the same seed gives the same tool luck', () => {
+  assert.deepEqual(run({ period: 3, gain: 0.7, pressure: 300 }).history, run({ period: 3, gain: 0.7, pressure: 300 }).history);
 });

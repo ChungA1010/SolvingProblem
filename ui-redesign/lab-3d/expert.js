@@ -39,38 +39,80 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
   function tag(text) { $('stage-tag').hidden = !text; $('stage-tag').textContent = text || ''; }
 
-  // ---------- strategy controls ----------
-  const LABEL = {
-    period: { 1: '매 장 측정', 2: '2장마다 측정', 3: '3장마다 측정', 5: '5장마다 측정', 0: '측정 안 함' },
-    afterRest: { none: '휴지 대응 없음', shorten: '휴지 후 시간 단축', dummy: '휴지 후 더미' },
-    padAt: { 0.6: '패드 60% 교체', 0.8: '패드 80% 교체', null: '패드 교체 안 함' },
-    scenario: { low: '휴지 적음', mid: '휴지 보통', high: '휴지 잦음' },
-  };
-  const describe = s => [LABEL.period[s.period], `보정 ${Math.round(s.gain * 100)}%`, LABEL.afterRest[s.afterRest], LABEL.padAt[s.padAt], LABEL.scenario[s.scenario]].join(' · ');
-  const parse = (key, v) => key === 'afterRest' || key === 'scenario' ? v : v === '' ? null : Number(v);
-  function syncControls() {
-    document.querySelectorAll('#strategy .seg').forEach(seg => seg.querySelectorAll('button').forEach(b =>
-      b.setAttribute('aria-pressed', parse(seg.dataset.key, b.dataset.v) === strategy[seg.dataset.key])));
-    $('gain').value = Math.round(strategy.gain * 100); $('gain-v').textContent = `${$('gain').value}%`;
+  // ---------- strategy controls: one slider per variable, the record's range shaded on its track ----------
+  // ui: slider value -> strategy value; show: text; zone: [lo, hi] of the slider that the record supports; out: what applies outside.
+  const NOPAD = 160;
+  const VARS = [
+    { group: 'plan', key: 'period', label: '측정 주기', min: 0, max: 12, step: 1, show: v => v === 0 ? '측정 안 함' : v === 1 ? '매 장' : `${v}장마다`,
+      zone: [1, 10], inText: '실제 기록으로 분석한 범위(1~10장)', out: '측정 안 함: 모델이 장비를 전혀 따라가지 못함',
+      why: '측정해야 모델이 장비 상태를 따라갑니다. 실제 기록에서 측정 간격이 1→5→10장으로 늘면 예측 오차가 2.7→3.7→4.3으로 커졌습니다. 측정 1회 = −2점.' },
+    { group: 'plan', key: 'gain', label: '보정 강도', min: 0, max: 150, step: 5, ui: v => v / 100, back: v => v * 100, show: v => `${v}%`,
+      zone: [0, 100], inText: '예측을 그대로 따르는 범위까지', out: '100% 초과: 예측보다 더 세게 고치는 과보정',
+      why: '연마 시간을 예측에 얼마나 맞출지. 0%는 레시피 시간 고정, 100%는 "목표 ÷ 예측 MRR" 그대로. 측정이 드물면 예측이 낡아 세게 따를수록 흔들립니다.' },
+    { group: 'plan', key: 'restCut', label: '휴지 후 첫 장 시간 단축', min: 0, max: 10, step: 0.5, ui: v => v / 100, back: v => v * 100, show: v => v === 0 ? '그대로' : `${v}% 단축`,
+      zone: [0, 10], inText: '실제 기록: 쉬고 난 첫 장 평균 +2.8%',
+      why: '8분 넘게 쉰 뒤 첫 장은 평균 2.8% 빨리 깎였고 둘째 장부터 평소로 돌아왔습니다(실제 기록 71장). 공장의 보정 제어기는 쉬었다는 걸 모릅니다.',
+      check: { key: 'dummy', label: '휴지 뒤 더미 웨이퍼를 먼저 깎기 (1장 = −5점)' } },
+    { group: 'plan', key: 'padAt', label: '패드 교체 기준', min: 30, max: NOPAD, step: 10, ui: v => v >= NOPAD ? null : v / 100, back: v => v == null ? NOPAD : v * 100,
+      show: v => v >= NOPAD ? '교체 안 함' : `사용량 ${v}%`, zone: [30, 100], inText: '기록에서 쓴 패드 사용량 안', out: '100% 초과: 기록보다 오래 씀, 마모는 직선으로 외삽',
+      why: '패드는 쓸수록 조금씩 느려지고, 새 패드 첫 장은 약 1.4% 빨랐습니다(실제 기록). 100% = 기록에서 가장 오래 쓴 패드. 교체 1회 = −15점.' },
+    { group: 'plan', key: 'pressure', label: '연마 압력', min: 200, max: 340, step: 1, show: v => `${v} (기록 단위)`,
+      zone: [251, 270], inText: '기록 범위 251~270: 데이터 계수(압력 1% → MRR 0.68%)', out: '기록 밖: Preston 식(압력 ∝ MRR)으로 외삽. 모델은 0.68을 계속 쓰므로 예측이 빗나감',
+      why: '압력을 올리면 빨리 깎여 연마 시간이 줄어듭니다(2분마다 +1점). 하지만 기록 밖에서는 모델에 근거가 없습니다. 측정이 그 차이를 잡아 줄 수 있을까요?' },
+    { group: 'day', key: 'rests', label: '휴지 횟수', min: 0, max: 6, step: 1, show: v => `${v}번`, why: '교대·점검으로 장비가 멈추는 횟수입니다.' },
+    { group: 'day', key: 'restMinutes', label: '휴지 길이', min: 1, max: 120, step: 1, show: v => `${v}분`,
+      zone: [9, 120], inText: '8분 넘게 쉼: 첫 장이 빨라짐(기록)', out: '8분 이하: 기록상 효과 없음',
+      why: '실제 기록에서 효과는 500초(약 8분)를 넘을 때 나타났고, 더 오래 쉰다고 커지지는 않았습니다.' },
+    { group: 'day', key: 'padStart', label: '시작할 때 패드 사용량', min: 0, max: 120, step: 5, ui: v => v / 100, back: v => v * 100, show: v => `${v}%`,
+      zone: [0, 100], inText: '기록 범위 안', out: '100% 초과: 기록보다 오래 쓴 패드(외삽)', why: '하루 24장이면 사용량이 약 40%p 늘어납니다.' },
+  ];
+  const uiOf = v => x => (v.ui ? v.ui(x) : x), valueOf = v => (v.back ? v.back(strategy[v.key]) : strategy[v.key]);
+  function buildVars() {
+    for (const g of ['plan', 'day']) $(`vars-${g}`).innerHTML = VARS.filter(v => v.group === g).map(v => `
+      <div class="var" data-key="${v.key}">
+        <div class="var-head"><b>${v.label}</b><output></output></div>
+        <input type="range" min="${v.min}" max="${v.max}" step="${v.step}" aria-label="${v.label}">
+        ${v.zone ? '<div class="zone"></div>' : ''}
+        ${v.check ? `<label class="check"><input type="checkbox" data-check="${v.check.key}">${v.check.label}</label>` : ''}
+        <p class="why">${v.why}</p>
+      </div>`).join('');
+    for (const v of VARS) {
+      const box = document.querySelector(`.var[data-key="${v.key}"]`), input = box.querySelector('input[type="range"]');
+      if (v.zone) {
+        const a = (v.zone[0] - v.min) / (v.max - v.min) * 100, b = (v.zone[1] - v.min) / (v.max - v.min) * 100;
+        input.style.background = `linear-gradient(90deg, #fed7aa ${a}%, #bfdbfe ${a}%, #bfdbfe ${b}%, #fed7aa ${b}%)`;
+      } else input.style.background = '#bfdbfe';
+      input.addEventListener('input', () => { strategy[v.key] = uiOf(v)(Number(input.value)); syncVar(v); });
+      box.querySelector('[data-check]')?.addEventListener('change', e => { strategy[v.check.key] = e.target.checked; });
+    }
   }
-  $('strategy').addEventListener('click', e => {
-    const b = e.target.closest('.seg button'); if (!b || playing) return;
-    const key = b.closest('.seg').dataset.key; strategy[key] = parse(key, b.dataset.v); syncControls();
-  });
-  $('gain').addEventListener('input', () => { strategy.gain = Number($('gain').value) / 100; $('gain-v').textContent = `${$('gain').value}%`; });
+  function syncVar(v) {
+    const box = document.querySelector(`.var[data-key="${v.key}"]`), x = valueOf(v);
+    box.querySelector('input[type="range"]').value = x; box.querySelector('output').textContent = v.show(x);
+    const z = box.querySelector('.zone');
+    if (z) { const inside = x >= v.zone[0] && x <= v.zone[1]; z.dataset.in = inside; z.textContent = inside ? `✓ ${v.inText}` : `⚠ ${v.out}`; }
+    const c = box.querySelector('[data-check]'); if (c) c.checked = !!strategy[v.check.key];
+  }
+  const syncControls = () => VARS.forEach(syncVar);
+  const describe = s => {
+    const show = key => { const v = VARS.find(x => x.key === key); return v.show(v.back ? v.back(s[key]) : s[key]); };
+    return `${show('period')} · 보정 ${show('gain')} · 휴지 ${show('restCut')}${s.dummy ? '+더미' : ''} · 패드 ${show('padAt')} · 압력 ${s.pressure}` +
+      ` <span class="muted">| 휴지 ${s.rests}번×${s.restMinutes}분, 시작 패드 ${Math.round(s.padStart * 100)}%</span>`;
+  };
 
   // ---------- charts ----------
   function renderCharts(r, upto) {
     const H = r ? r.history.slice(0, upto) : [], ev = r ? r.events.filter(e => e.n <= upto).map(e => ({ x: e.n, kind: e.kind, label: e.kind === 'pad' ? '패드' : '휴지' })) : [];
+    const ref = r ? C.startTime / Sim.modelFactor(r.strategy.pressure) : C.startTime;
     Charts.render($('c-removal'), {
-      xMax: 24, yMin: 850, yMax: 1150, yLabel: 'nm', band: { lo, hi }, refLine: C.target, events: ev,
+      xMax: 24, yMin: Math.min(850, Math.floor((Math.min(...H.map(h => h.removal)) - 30) / 50) * 50), yMax: Math.max(1150, Math.ceil((Math.max(...H.map(h => h.removal)) + 30) / 50) * 50), yLabel: 'nm', band: { lo, hi }, refLine: C.target, events: ev,
       series: [
         { kind: 'line', color: 'gray', dashed: true, data: H.map(h => ({ x: h.n, y: h.baseline.removal })) },
         { kind: 'points', color: 'blue', data: H.map(h => ({ x: h.n, y: h.removal, hollow: !h.measured, title: `${h.n}번 ${fmt(h.removal)} nm · ${h.seconds}초${h.measured ? '' : ' · 측정 안 함'}${h.rested ? ' · 휴지 직후' : ''}` })) },
       ],
     });
     Charts.render($('c-mrr'), {
-      xMax: 24, yMin: 230, yMax: 310, yLabel: 'nm/min', events: ev,
+      xMax: 24, yMin: Math.min(230, Math.floor((Math.min(...H.map(h => Math.min(h.mrr, h.prediction.low))) - 10) / 10) * 10), yMax: Math.max(310, Math.ceil((Math.max(...H.map(h => Math.max(h.mrr, h.prediction.high))) + 10) / 10) * 10), yLabel: 'nm/min', events: ev,
       range: H.map(h => ({ x: h.n, lo: h.prediction.low, hi: h.prediction.high })),
       series: [
         { kind: 'line', color: 'gray', dashed: true, data: H.map(h => ({ x: h.n, y: h.prediction.mrr })) },
@@ -79,7 +121,7 @@
     });
     Charts.render($('c-pad'), { xMax: 24, yMin: 0, yMax: 120, yLabel: '%', refLine: 100, events: ev,
       series: [{ kind: 'line', color: 'blue', data: H.map(h => ({ x: h.n, y: h.padShare * 100 })) }] });
-    Charts.render($('c-time'), { xMax: 24, yMin: 190, yMax: 250, yLabel: 's', refLine: C.startTime, events: ev,
+    Charts.render($('c-time'), { xMax: 24, yMin: 150, yMax: 300, yLabel: 's', refLine: ref, events: ev,
       series: [{ kind: 'line', color: 'blue', data: H.map(h => ({ x: h.n, y: h.seconds })) }, { kind: 'points', color: 'blue', data: H.map(h => ({ x: h.n, y: h.seconds })) }] });
   }
 
@@ -88,11 +130,16 @@
     const s = r.summary, st = r.strategy, out = [];
     out.push(`<b>${s.ok}/24장 목표 안</b> · 레시피 시간 그대로였다면 ${s.baselineOk}장 (${s.ok - s.baselineOk >= 0 ? '+' : ''}${s.ok - s.baselineOk}장). 점수 <b>${s.score}</b>.`);
     if (prev) { const d = s.score - prev.summary.score; out.push(`직전 전략(#${runs.length - 1})보다 점수 ${d >= 0 ? '+' : ''}${d}, 목표 안 ${s.ok - prev.summary.ok >= 0 ? '+' : ''}${s.ok - prev.summary.ok}장.`); }
-    if (s.restWafers) out.push(`휴지 직후 ${s.restWafers}장 중 ${s.restOk}장 목표 안.` + (st.afterRest === 'none' && s.restOk < s.restWafers ? ' 쉬고 난 첫 장은 빨리 깎이는데 제어기는 이걸 모릅니다. "휴지 후 첫 장" 대응을 바꿔 보세요.' : ''));
-    else if (st.afterRest === 'dummy') out.push(`더미 웨이퍼 ${s.dummies}장이 휴지 직후의 빠른 첫 장을 대신 깎았습니다. 제품 손실은 없지만 비용(−${s.dummies * C.points.dummy}점)이 들었습니다.`);
+    if (s.restWafers) out.push(`휴지 직후 ${s.restWafers}장 중 ${s.restOk}장 목표 안.` + (!st.restCut && s.restOk < s.restWafers ? ' 쉬고 난 첫 장은 빨리 깎이는데 제어기는 이걸 모릅니다. "휴지 후 첫 장 시간 단축"을 써 보세요.' : ''));
+    else if (st.dummy && s.dummies) out.push(`더미 웨이퍼 ${s.dummies}장이 휴지 직후의 빠른 첫 장을 대신 깎았습니다. 제품 손실은 없지만 비용(−${s.dummies * C.points.dummy}점)이 들었습니다.`);
+    if (st.pressure > C.pRef || st.pressure < C.pLow) out.push(`압력 ${st.pressure}은 기록 범위(251~270) 밖입니다. 실제 반응을 Preston 식으로 가정했는데 모델은 데이터 계수(0.68)를 계속 써서 예측이 빗나갑니다. ` + (st.period > 0 && st.period <= 2 ? '자주 측정해서 모델이 그 차이를 따라잡았습니다.' : '측정이 드물면 그 차이를 바로잡지 못합니다.') + ` 연마 시간은 ${s.minutes}분.`);
+    if (st.gain > 1) out.push('보정 강도가 100%를 넘으면 예측보다 더 세게 고쳐서, 흔들림을 오히려 키웁니다.');
+    if (st.restCut > 0.045) out.push(`휴지 후 ${Math.round(st.restCut * 1000) / 10}% 단축은 기록의 효과(+2.8%)보다 커서 오히려 덜 깎일 수 있습니다.`);
+    if (st.rests && st.restMinutes < 9) out.push('8분 이하 휴지는 기록상 첫 장 효과가 없습니다. 이때 단축하거나 더미를 쓰면 손해입니다.');
+    if (s.padBeyond) out.push('패드 사용량이 기록 최대치를 넘었습니다. 이 구간의 마모는 직선으로 외삽한 값이라 근거가 약합니다.');
     if (st.period === 0) out.push('측정을 안 하면 모델이 장비 상태를 전혀 따라가지 못합니다. 예측이 계속 평균값(270)에 머무는 걸 MRR 그래프에서 보세요.');
-    else if (st.period >= 3) out.push(`측정을 ${s.measures}회로 줄여 비용은 아꼈지만, 측정 사이에는 예측 범위(파란 띠)가 넓어집니다.`);
-    else if (st.period === 1) out.push(`매 장 측정하면 가장 정확하지만 측정 비용이 −${s.measures * C.points.measure}점입니다. 2~3장마다로 줄이면 어떨까요?`);
+    else if (st.period >= 3 && st.pressure >= C.pLow && st.pressure <= C.pRef) out.push(`측정을 ${s.measures}회로 줄여 비용은 아꼈지만, 측정 사이에는 예측 범위(파란 띠)가 넓어집니다.`);
+    else if (st.period === 1 && st.pressure >= C.pLow && st.pressure <= C.pRef) out.push(`매 장 측정하면 가장 정확하지만 측정 비용이 −${s.measures * C.points.measure}점입니다. 2~3장마다로 줄이면 어떨까요?`);
     if (s.pads) out.push(`패드를 ${s.pads}번 바꿨습니다. 실제 기록에서 이 정도 사용량의 마모 효과는 작아서, 일찍 바꾸면 비용(−${s.pads * C.points.pad}점)이 더 클 수 있습니다.`);
     if (st.gain === 0 && st.period > 0) out.push('보정 0%면 측정해도 연마 시간을 안 고칩니다. 측정 비용만 들고 효과가 없습니다.');
     $('insights').innerHTML = out.map(t => `<li>${t}</li>`).join('');
@@ -100,18 +147,19 @@
 
   const QUESTS = [
     ['목표 안 20장 이상 만들기', r => r.summary.ok >= 20],
-    ['점수 155점 이상 (정확도와 비용의 균형)', r => r.summary.score >= 155],
-    ['휴지 잦음에서 휴지 직후 불량 0장', r => r.strategy.scenario === 'high' && r.history.every(h => !h.rested || h.ok)],
+    ['점수 115점 이상 (정확도·비용·시간의 균형)', r => r.summary.score >= 115],
+    ['압력을 기록 범위 밖(270 초과)으로 올리고도 목표 안 18장 이상', r => r.strategy.pressure > C.pRef && r.summary.ok >= 18],
+    ['휴지 6번(8분 넘게)인 날 휴지 직후 불량 0장', r => r.strategy.rests === 6 && r.strategy.restMinutes >= 9 && r.history.every(h => !h.restHere || h.ok)],
   ];
   function renderQuests() { $('quests').innerHTML = QUESTS.map(([t], i) => `<li data-done="${done.has(i)}">${done.has(i) ? '✓' : '○'} ${t}</li>`).join(''); }
   function renderRuns(active) {
-    $('runs').innerHTML = runs.length ? runs.map((r, i) => `<tr data-i="${i}" ${i === active ? 'class="active"' : ''}><td>${i + 1}</td><td>${describe(r.strategy)}</td><td>${r.summary.ok}/24</td><td>${r.summary.measures}회</td><td>${r.summary.pads} · ${r.summary.dummies}</td><td><b>${r.summary.score}</b></td></tr>`).join('')
-      : '<tr><td colspan="6" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr>';
+    $('runs').innerHTML = runs.length ? runs.map((r, i) => `<tr data-i="${i}" ${i === active ? 'class="active"' : ''}><td>${i + 1}</td><td>${describe(r.strategy)}</td><td>${r.summary.ok}/24</td><td>${r.summary.measures}회</td><td>${r.summary.pads} · ${r.summary.dummies}</td><td>${r.summary.minutes}분</td><td><b>${r.summary.score}</b></td></tr>`).join('')
+      : '<tr><td colspan="7" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr>';
     $('best').textContent = runs.length ? `최고 점수 ${Math.max(...runs.map(r => r.summary.score))}` : '최고 점수 —';
   }
   $('runs').addEventListener('click', e => {
     const i = Number(e.target.closest('tr[data-i]')?.dataset.i); if (playing || Number.isNaN(i)) return;
-    const r = runs[i]; renderCharts(r, 24); insights(r, runs[i - 1]); renderRuns(i); $('run-name').textContent = `#${i + 1} ${describe(r.strategy)}`;
+    const r = runs[i]; renderCharts(r, 24); insights(r, runs[i - 1]); renderRuns(i); $('run-name').innerHTML = `#${i + 1} ${describe(r.strategy)}`;
   });
 
   // ---------- running a strategy ----------
@@ -119,9 +167,9 @@
     const step = { 1: 700, 4: 220, 16: 60 }[speed];
     for (const h of r.history) {
       const e = r.events.filter(x => x.n === h.n);
-      if (e.some(x => x.kind === 'rest')) { look.platen = 0; tag(`⏸ 휴지 ${C.restMinutes}분`); await wait(step * 2.5); look.platen = 30; }
+      if (e.some(x => x.kind === 'rest')) { look.platen = 0; tag(`⏸ 휴지 ${r.strategy.restMinutes}분`); await wait(step * 2.5); look.platen = 30; }
       if (e.some(x => x.kind === 'pad')) { look.platen = 0; look.cond = true; tag('패드 교체'); await wait(step * 2.5); look.cond = false; look.platen = 30; }
-      if (h.rested && r.strategy.afterRest === 'dummy') { tag('더미 웨이퍼'); }
+      if (h.restHere && r.strategy.dummy) { tag('더미 웨이퍼'); await wait(step); }
       look.id = h.n; look.where = 'head'; look.gapGoal = 0; look.polishing = true; tag(`웨이퍼 ${h.n} · ${h.seconds}초`);
       await wait(step);
       look.polishing = false; look.gapGoal = T;
@@ -135,13 +183,13 @@
   async function runNow() {
     if (playing) return; playing = true; $('run').disabled = $('reseed').disabled = true;
     const r = Sim.run({ Tool: window.Lab3DTool, seed, strategy: { ...strategy } });
-    runs.push(r); $('run-name').textContent = `#${runs.length} ${describe(r.strategy)}`; $('insights').innerHTML = '<li class="muted">돌리는 중…</li>';
+    runs.push(r); $('run-name').innerHTML = `#${runs.length} ${describe(r.strategy)}`; $('insights').innerHTML = '<li class="muted">돌리는 중…</li>';
     await play(r);
     insights(r, runs[runs.length - 2]); renderRuns(runs.length - 1);
     const fresh = QUESTS.map(([, ok], i) => ok(r) && !done.has(i) ? i : -1).filter(i => i >= 0);
     fresh.forEach(i => done.add(i)); renderQuests();
     playing = false; $('run').disabled = $('reseed').disabled = false;
-    if (fresh.length) card(`<p class="kicker">도전 과제 달성</p><h3>✓ ${fresh.map(i => QUESTS[i][0]).join('<br>✓ ')}</h3><p>${done.size === QUESTS.length ? '세 과제를 모두 달성했습니다. 이제 공장의 공정 엔지니어처럼 정확도와 비용을 저울질할 수 있어요.' : `남은 과제 ${QUESTS.length - done.size}개.`}</p>`, [['계속', 'ok', true]]);
+    if (fresh.length) card(`<p class="kicker">도전 과제 달성</p><h3>✓ ${fresh.map(i => QUESTS[i][0]).join('<br>✓ ')}</h3><p>${done.size === QUESTS.length ? '모든 과제를 달성했습니다. 이제 공장의 공정 엔지니어처럼 정확도와 비용을 저울질할 수 있어요.' : `남은 과제 ${QUESTS.length - done.size}개.`}</p>`, [['계속', 'ok', true]]);
   }
 
   // ---------- cards ----------
@@ -163,7 +211,7 @@
      <p class="evidence">하지만 측정은 비싸고, 장비가 쉬거나 패드를 바꾸면 상태가 갑자기 달라집니다. 그래서 <b>운영 전략</b>이 필요합니다.</p>`,
     `<p class="kicker">3/3 · 이렇게 실습합니다</p><h3>전략을 정하고 → 돌려 보고 → 비교</h3>
      <ul><li>왼쪽 아래에서 <b>운영 전략</b> 다섯 가지를 고릅니다. 항목마다 실제 기록에서 확인된 근거가 적혀 있습니다.</li><li><b>▶ 24장 돌리기</b>를 누르면 몇 초 만에 하루치 공정이 돌아갑니다.</li><li>전략을 바꿔 다시 돌리면 <b>같은 장비 운</b>으로 비교됩니다. 결과 차이는 운이 아니라 전략 때문입니다.</li></ul>
-     <p>도전 과제 세 개를 달성해 보세요.</p>`,
+     <p>도전 과제 네 개를 달성해 보세요. 슬라이더의 파란 구간은 실제 기록으로 확인된 범위, 주황 구간은 수식·가정으로 넓힌 범위입니다.</p>`,
   ];
   async function help() { for (let i = 0; i < HELP.length; i++) { const v = await card(HELP[i], i < HELP.length - 1 ? [['건너뛰기', 'skip'], ['다음', 'next', true]] : [['시작하기', 'ok', true]]); if (v !== 'next') break; } }
 
@@ -178,7 +226,7 @@
     const b = e.target.closest('button[data-speed]'); if (!b) return;
     speed = Number(b.dataset.speed); $('speed').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   });
-  syncControls(); renderCharts(null, 0); renderQuests(); renderRuns();
+  buildVars(); syncControls(); renderCharts(null, 0); renderQuests(); renderRuns();
   $('insights').innerHTML = '<li>먼저 기본 전략(매 장 측정, 보정 100%) 그대로 한 번 돌려 보세요.</li>';
   help();
 })();
