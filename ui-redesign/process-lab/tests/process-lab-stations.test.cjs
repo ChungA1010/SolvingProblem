@@ -295,9 +295,13 @@ test('plating cell and polisher: both report, and together they are the run shee
   for (let i = 0; i < 24; i++) { p.sim.step(0.5); p.station.tick(p.sim); }                                     // the pad gets wet and up to speed
   p.sim.setControl('head', 1 + P.pressureRef / P.pressureMax); until(p, s => s.wafer.polishTime > 20, 0.5);
   assert.equal(p.station.running(p.sim), true); instruments(p, { tiles: 3, points: true });
-  until(p, () => p.sim.stack.covered <= 0, 0.5); p.sim.setControl('head', 0); until(p, s => !s.contact && s.gap > 0.1, 0.5); assert.equal(p.sim.moveWafer('stage'), true); until(p, () => Boolean(p.sim.stack.result), 0.5);
+  until(p, () => p.sim.stack.covered <= 0, 0.5); p.sim.setControl('head', 0); until(p, s => !s.contact && s.gap > 0.1, 0.5);
+  assert.match(p.station.guide(p.sim, 'EDS')[0], /세정기/); assert.equal(p.sim.moveWafer('cleaner'), true);
+  assert.equal(p.station.screen(p.sim).state, 'CLEAN'); assert.equal(p.station.monitor(p.sim).unit, '개'); assert.match(p.station.guide(p.sim, 'EDS')[0], /솔질/);
+  until(p, s => s.cleaner.phase === 'done', 0.5);
+  assert.match(p.station.guide(p.sim, 'EDS')[0], /계측기/); assert.equal(p.sim.moveWafer('stage'), true); until(p, () => Boolean(p.sim.stack.result), 0.5);
   const polished = report(p), record = recorded(p, { ...handed, ...p.station.result(p.sim) });
-  assert.equal(polished.criteria.length, 3); assert.equal(polished.pass, p.sim.stack.result.ok); assert.equal(record.ok, plated.pass && polished.pass);
+  assert.equal(polished.criteria.length, 4); assert.equal(polished.criteria.at(-1).ok, true); assert.equal(polished.pass, p.sim.stack.result.ok); assert.equal(record.ok, plated.pass && polished.pass);
 });
 
 test('polisher: a head that barely turns leaves a wedge the instruments see; a plating too thin and a hot pad are named as what they are; a wafer put back is polished on', () => {
@@ -316,7 +320,7 @@ test('polisher: a head that barely turns leaves a wedge the instruments see; a p
     p.sim.setControl('head', 1 + psi / P.pressureMax);
   };
   const lift = p => { p.sim.setControl('head', 0); until(p, s => !s.contact && s.gap >= P.headTravel * 0.99, 0.25); };   // all the way up
-  const scan = p => { assert.equal(p.station.wafer(p.sim, 'stage'), null); until(p, () => Boolean(p.sim.stack.result), 0.25); return p.sim.stack.result; };
+  const scan = p => { assert.equal(p.station.wafer(p.sim, 'cleaner'), null); until(p, s => s.cleaner.phase === 'done', 0.5); assert.equal(p.station.wafer(p.sim, 'stage'), null); until(p, () => Boolean(p.sim.stack.result), 0.25); return p.sim.stack.result; };
   const said = p => p.station.guide(p.sim, 'EDS')[0];
 
   // the head at 4 rpm: the wafer wears to a wedge. When the instruments say the copper is gone, it is gone on the thick side too
@@ -341,11 +345,11 @@ test('polisher: a head that barely turns leaves a wedge the instruments see; a p
   // scanned with copper left, the wafer goes back on the head: the guide says how to go on
   const again = plated(790); wet(again, P.carrierRef, P.pressureRef);
   until(again, s => s.wafer.polishTime > 30, 0.25); lift(again);
-  assert.match(said(again), /계측기에/, 'lifted after a polish: to the scan');
+  assert.match(said(again), /세정기에/, 'lifted after a polish: to the cleaner');
   assert.equal(scan(again).cleared, false); assert.equal(again.station.wafer(again.sim, 'head'), null);
   assert.doesNotMatch(said(again), /계측기/); assert.match(said(again), /누르세요/); assert.equal(again.station.guide(again.sim, 'EDS')[3], 'head');
   again.sim.setControl('head', 1 + P.pressureRef / P.pressureMax); until(again, s => s.contact, 0.25); again.station.tick(again.sim); lift(again);
-  assert.match(said(again), /계측기에/, 'and lifted again, to the scan again');
+  assert.match(said(again), /세정기에/, 'and lifted again, to the cleaner again');
 
   // scratches name what made them
   for (const [by, words] of [['hot', /과열/], ['dry', /마른|슬러리가 거의 없는/], ['glazed', /무뎌진/]]) {

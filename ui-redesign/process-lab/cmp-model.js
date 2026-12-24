@@ -27,7 +27,7 @@
     dishing: 0.25,                // nm of dishing per nm the copper rate would have removed after the field has cleared
     cleared: 1,                   // nm of copper under which a place counts as clear
     measure: 1.4,                 // s the thickness scan takes
-    spec: { dishing: 50 },        // nm of dishing still taken as flat; no copper left and no scratch
+    spec: { dishing: 50 },        // nm of dishing still taken as flat; also no copper left, scratches or excess particles/water
     under: 4000,                  // nm kept under the copper inside the CMP lab's model, so that its film never runs out
   };
   const K = constants, clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -57,7 +57,7 @@
    */
   function create(options = {}) {
     const incoming = { thickness: 800, depth: 505, liner: 30, ...(options.wafer || {}) };
-    const model = P.create({ seed: options.seed ?? 1, level: K.copper }), state = model.state, w = model.newWafer();
+    const model = P.create({ seed: options.seed ?? 1, level: K.copper, cleaning: true }), state = model.state, w = model.newWafer();
     const plated = incoming.profile && incoming.profile.length ? along(incoming.profile) : new Float64Array(N).fill(incoming.thickness);      // nm of copper over the oxide at each place
     for (let i = 0; i < N; i++) w.film[i] = w.start[i] = plated[i] + K.under;
     w.incoming = { mean: areaMean(plated), edgeMinusCentre: plated[N - 1] - plated[0] };
@@ -108,25 +108,27 @@
         const s = stackAt(removedAt(i) + side * Math.abs(w.tilt) * (i / (N - 1)), plated[i], incoming.depth, incoming.liner);
         residue = Math.max(residue, s.copper); deepest = Math.max(deepest, s.dishing);
       }
+      const particles = Math.round(w.particles), cleanOk = particles <= C.particlesMax && !w.wet;
       stack.result = {
         radius: Array.from(model.radius, r => r * 1000), copper: Array.from(stack.copper), dishing: Array.from(stack.dishing), erosion: Array.from(stack.erosion), tilt: w.tilt, tiltAngle: w.tiltAngle,
         residue, cleared: residue <= K.cleared, dishingMean: areaMean(stack.dishing), dishingMax: deepest, unfilled: Math.max(0, unfilled),
         scratches: w.scratches.map(s => ({ r: s.r * 1000, theta: s.theta, length: s.length, by: s.by })), seconds: w.polishTime, slurry: w.slurryUsed, hottest: w.maxTemp,
-        ok: residue <= K.cleared && Math.round(deepest) <= K.spec.dishing && w.scratches.length === 0,   // the dishing as it is printed, in whole nm
+        particles, wet: w.wet, cleanTime: w.cleanTime, cleanSince: w.cleanSince, cleanOk,
+        ok: residue <= K.cleared && Math.round(deepest) <= K.spec.dishing && w.scratches.length === 0 && cleanOk,   // the dishing and particles as printed
       };
       return stack.result;
     }
-    /** Moves the wafer to 'head', 'pedestal' or 'stage' (the head has to be up). On the stage it is scanned. */
+    /** Moves the wafer to the head, pedestal, cleaner or stage. A scan is only valid until the wafer moved again. */
     function moveWafer(target) {
       if (!model.moveWafer(target)) return false;
       stack.measuring = target === 'stage' ? K.measure : 0;
-      if (target === 'head') stack.result = null;                                                       // polished again: the old scan no longer holds
+      stack.result = null;
       return true;
     }
     /** Emergency stop: every rotation and the slurry off, the head up. */
     function stop() { for (const [name, value] of [['head', 0], ['platen', 0], ['carrier', 0], ['slurry', 0], ['conditioner', false]]) model.setControl(name, value); }
     refresh();
-    return { state, stack, constants, incoming, profile: plated, radius: model.radius, setControl: model.setControl, step, moveWafer, stop, at };
+    return { state, stack, constants, incoming, profile: plated, radius: model.radius, setControl: model.setControl, step, moveWafer, nextCleanStep: model.nextCleanStep, stop, at };
   }
 
   return { constants, stackAt, along, create, weights };

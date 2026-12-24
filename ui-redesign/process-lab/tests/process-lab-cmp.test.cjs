@@ -19,6 +19,7 @@ function polishing(psi = R.pressureRef, wafer, controls = REFERENCE) {
   return sim;
 }
 const lift = sim => { sim.setControl('head', 0); run(sim, 4); };
+const clean = sim => { assert.equal(sim.moveWafer('cleaner'), true); run(sim, R.cleanScrub + R.cleanRinse + R.cleanDry); assert.equal(sim.state.cleaner.phase, 'done'); };
 
 test('the stack under the polish: copper, then the barrier at a fifth of the rate, then the oxide at a hundredth; dishing a quarter', () => {
   assert.deepEqual(M.stackAt(300, 800, 505, 30), { copper: 500, liner: 30, erosion: 0, dishing: 0 });
@@ -52,7 +53,7 @@ test('the copper clears from where the polish is fastest; polishing on dishes wh
 
 test('lifted at the right moment and scanned, the wafer passes; stopped early it keeps copper', () => {
   const good = polishing(); while (good.stack.covered > 0) good.step(0.25);
-  lift(good); assert.equal(good.moveWafer('stage'), true); assert.equal(good.stack.result, null, 'the scan takes a moment');
+  lift(good); clean(good); assert.equal(good.moveWafer('stage'), true); assert.equal(good.stack.result, null, 'the scan takes a moment');
   run(good, 1.5); const r = good.stack.result;
   assert.ok(r && r.cleared && r.ok && r.residue === 0 && r.dishingMax > 0 && r.dishingMax <= C.spec.dishing && r.scratches.length === 0, JSON.stringify({ residue: r.residue, dishing: r.dishingMax }));
   assert.equal(r.radius.length, R.nodes); assert.equal(r.radius.at(-1), 150); near(r.dishingMean, good.stack.dishing.reduce((sum, v, i) => sum + v * M.weights[i], 0), 1e-9, 'area mean of the dishing');
@@ -69,8 +70,24 @@ test('lifted at the right moment and scanned, the wafer passes; stopped early it
 test('the head has to be up to move the wafer, and the emergency stop lifts it', () => {
   const sim = polishing(); run(sim, 5);
   assert.equal(sim.moveWafer('stage'), false, 'pressed on the pad'); sim.stop();
-  assert.deepEqual({ ...sim.state.controls }, { head: 0, platen: 0, carrier: 0, slurry: 0, zone: 0, conditioner: false });
+  assert.deepEqual({ ...sim.state.controls }, { head: 0, platen: 0, carrier: 0, slurry: 0, zone: 0, conditioner: false, brush: R.brushRef });
   run(sim, 4); assert.equal(sim.moveWafer('stage'), true);
+});
+
+test('a polished wafer needs cleaning and drying; a new scan replaces the old result after recleaning', () => {
+  const sim = polishing(); while (sim.stack.covered > 0) sim.step(0.25);
+  lift(sim); assert.equal(sim.moveWafer('stage'), true); run(sim, 1.5);
+  assert.equal(sim.stack.result.cleared, true); assert.equal(sim.stack.result.cleanOk, false); assert.equal(sim.stack.result.ok, false);
+  assert.equal(sim.stack.result.wet, true);
+  assert.equal(sim.moveWafer('cleaner'), true); assert.equal(sim.stack.result, null);
+  run(sim, R.cleanScrub + R.cleanRinse); assert.equal(sim.state.cleaner.phase, 'dry');
+  assert.equal(sim.nextCleanStep(), true); assert.equal(sim.state.wafer.wet, true);
+  assert.equal(sim.moveWafer('stage'), true); run(sim, 1.5);
+  assert.equal(sim.stack.result.particles <= R.particlesMax, true); assert.equal(sim.stack.result.cleanOk, false);
+  clean(sim); assert.equal(sim.moveWafer('stage'), true); run(sim, 1.5);
+  assert.equal(sim.stack.result.cleanOk, true); assert.equal(sim.stack.result.ok, true); assert.equal(sim.stack.result.wet, false);
+  assert.equal(sim.moveWafer('head'), true); sim.setControl('head', 1 + R.pressureRef / R.pressureMax); run(sim, 5);
+  assert.equal(sim.state.wafer.wet, true); assert.equal(sim.state.wafer.cleanSince, 0);
 });
 
 test('a wafer that does not turn is polished to a wedge, and the scan finds copper on its thick side', () => {

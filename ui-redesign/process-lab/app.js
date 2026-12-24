@@ -379,7 +379,7 @@
     control: onControl,
     hover: name => { hovered = name; },
     drag: (name, ended) => { dragging = name; if (!name && ended && sim) { station.dragEnd?.(sim, ended); hudClock = 0; } },
-    press: name => { if (name === 'hmi') showView('screen'); },
+    press: name => { if (name === 'hmi') showView('screen'); else if (sim && station.press) { station.press(sim, name); hudClock = 0; } },
     station: onLine,
     wafer: target => { if (!sim || !station.wafer) return; const refused = station.wafer(sim, target); if (refused) flash(refused); hudClock = 0; },
     refuse: () => flash('헤드를 끝까지 올린 뒤에 웨이퍼를 꺼낼 수 있습니다.'),
@@ -395,7 +395,7 @@
    */
   function sceneOf(next, fly = false) {
     const cmp = next.scene === 'cmp';
-    if (cmp && !polisher && window.CMPLab3DScene) polisher = window.CMPLab3DScene.create({ canvas: $('scene-cmp'), constants: FILM.constants, on: sceneEvents });
+    if (cmp && !polisher && window.CMPLab3DScene) polisher = window.CMPLab3DScene.create({ canvas: $('scene-cmp'), constants: FILM.constants, cleaner: true, on: sceneEvents });
     if (cmp && !polisher) return null;
     $('stage').dataset.view = cmp ? 'cmp' : 'own';
     if (!cmp) { $('scene').setAttribute('aria-label', '공정 장비. 부품을 끌거나 눌러 조작합니다.'); if (scene.active !== next.equipment) { scene.mount(next.equipment, fly); pressed($('views'), 'view', 'home'); } }

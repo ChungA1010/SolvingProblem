@@ -295,6 +295,10 @@ async function labPanels(t) {
   const { b, lab } = await openLab(t);
   let p = await lab.panels();
   t.expect(!p.strip && !p.drawer.open, 'before polishing, the instrument strip and the report are out of the way', JSON.stringify(p));
+  await clickOn(b, '#help-open', 400);
+  const learning = await b.evaluate(`({ open: document.getElementById('help').open, goal: document.getElementById('learning-goal-text').textContent, tasks: document.querySelectorAll('.learning-tasks li').length, observation: document.getElementById('guide-observation').textContent })`);
+  t.expect(learning.open && /550 ± 25 nm/.test(learning.goal) && learning.tasks === 4 && /초기 막 두께/.test(learning.observation), 'the learning guide states the work order and comparison tasks before operating the tool', JSON.stringify(learning));
+  await b.evaluate("document.getElementById('help').close()");
   // A first-time operator is shown which way to drag: the arrow starts on the part to operate and ends where the drag goes.
   const arrow = () => b.evaluate(`(() => { const d = ${LAB}, g = document.getElementById('gesture'), hand = document.getElementById('gesture-hand');
     const points = (document.getElementById('gesture-line').getAttribute('d') || '').split(/[ML]/).filter(Boolean).map(pair => pair.trim().split(' ').map(Number));
@@ -353,6 +357,7 @@ async function labPanels(t) {
   const through = await b.evaluate(`(document.querySelector('#report .throughput')?.innerText || '').replace(/\\n+/g, ' | ')`);
   t.expect(/처리량/.test(through) && /이 장비 한 대 \| 시간당 \d+\.\d장/.test(through) && /양산 구성 \(연마 모듈 4대\) \| 시간당 \d+장/.test(through) && m.cycle.clean === 0 && Math.abs(m.cycle.perHour - 3600 / (m.cycle.polish + 30)) < 1e-6,
     'the report gives the time this wafer took and the wafers per hour of one tool and of a line of four polishing modules', through);
+  t.expect(/병목/.test(through) && /세정 · 헹굼 · 건조/.test(through) && await b.evaluate("document.querySelectorAll('.production-modules [role=listitem]').length") === 4, 'the production structure shows four parallel modules, downstream cleaning and the throughput assumption', through);
   await b.evaluate("document.querySelector('#report footer').scrollIntoView({ block: 'end' })"); await sleep(600);
   const sent = await lab.clickOn('#report footer button:nth-child(2)', 1200), washing = await b.evaluate(`({ where: ${LAB}.sim.state.wafer.where, phase: ${LAB}.sim.state.cleaner.phase, drawer: ${LAB}.drawer.open, guide: document.getElementById('guide-text').innerText })`);
   t.expect(sent && washing.where === 'cleaner' && washing.phase === 'scrub' && !washing.drawer && /솔질 중/.test(washing.guide), 'the report\'s button sends the wafer back to the cleaner, which starts to scrub', JSON.stringify(washing));
@@ -1112,7 +1117,7 @@ async function processCmp(t) {
   await set([['current', 0]]); await sleep(500); await set([['head', 0]]); await until(`${PL}.sim.canMeasure()`, 16); await b.evaluate(`${PL}.sim.measure()`);
   const plated = await b.evaluate(`${S}.result.thickness`);
   await sleep(700); let landed = await clickOn(b, '#guide-action', 2500);
-  t.expect(landed && await reached(b, `${PL}.stage === 1 && ${PL}.station.scene === 'cmp' && Object.keys(${PL}.scene.parts).length === 14`, 30000), 'after the plating the polisher of the CMP lab opens, with its fourteen parts');
+  t.expect(landed && await reached(b, `${PL}.stage === 1 && ${PL}.station.scene === 'cmp' && Object.keys(${PL}.scene.parts).length === 16`, 30000), 'after the plating the polisher opens with the post-CMP cleaner and brush regulator');
   await sleep(3500);
   const state = () => b.evaluate(`(() => { const s = ${S}, k = ${K}; return { where: s.wafer.where, gap: s.gap, contact: s.contact, pressure: s.pressure, polishing: s.polishing, platen: s.platenRpm, covered: k.covered, mean: k.mean, centre: k.centre, edge: k.edge, alarms: Object.keys(s.alarms), result: k.result && { cleared: k.result.cleared, ok: k.result.ok, residue: k.result.residue, dishing: k.result.dishingMax, scratches: k.result.scratches.length } }; })()`);
   await lab.cards(['pedestal']);                                                                 // the wafer lies on the load position for now
@@ -1156,11 +1161,15 @@ async function processCmp(t) {
   await b.drag(line(up, { x: up.x, y: up.y - 240 }, 14)); await sleep(500);
   t.expect(await until(`${S}.gap >= 0.117`, 8, 60000), 'pulling the head up stops the polish and lifts the wafer');
   landed = await clickOn(b, '#guide-action', 1500);
+  t.expect(landed && await reached(b, `${S}.wafer.where === 'cleaner' && ${S}.cleaner.phase !== 'idle'`, 30000), 'the guide transfers the wet polished wafer to the cleaner');
+  t.expect(await until(`${S}.cleaner.phase === 'done' && !${S}.wafer.wet && ${S}.wafer.particles <= 30`, 16, 120000), 'scrub, rinse and spin dry remove the polishing particles and water');
+  await t.shot('3-cleaned');
+  landed = await clickOn(b, '#guide-action', 1500);
   t.expect(landed && await until(`!!${K}.result`, 4, 60000), 'on the thickness stage the wafer is scanned');
   await sleep(900); s = await state(); const shown = await lab.monitor();
   t.expect(s.where === 'stage' && s.result && s.result.cleared && s.result.ok && s.result.dishing > 0 && s.result.dishing <= 50 && s.result.scratches === 0 && /계측값/.test(shown.note), 'no copper is left over the oxide, the dishing is within the run sheet and there is no scratch', JSON.stringify(s.result));
   const report = await lab.report();
-  t.expect(report.open && /합격/.test(report.verdict) && !/불합격/.test(report.verdict) && report.criteria.length === 3 && /남은 구리 .*다 걷힘/.test(report.criteria[0]) && /접시 파임 .*통과/.test(report.criteria[1]) && /스크래치 없음 .*통과/.test(report.criteria[2])
+  t.expect(report.open && /합격/.test(report.verdict) && !/불합격/.test(report.verdict) && report.criteria.length === 4 && /남은 구리 .*다 걷힘/.test(report.criteria[0]) && /접시 파임 .*통과/.test(report.criteria[1]) && /스크래치 없음 .*통과/.test(report.criteria[2]) && /세정 상태 .*마름 .*통과/.test(report.criteria[3])
     && report.figure && report.notes >= 1 && report.next === '다음: EDS' && !report.stray && !(await lab.strip()).open,
     'the scan opens the report: no copper left, the dishing against its limit, no scratch, the wafer from above, and the way on', JSON.stringify(report));
   await t.shot('3-scanned');
@@ -1330,7 +1339,7 @@ async function processAll(t) {
   await sleep(2500);
   await b.evaluate(`(() => { const d = ${PL}; d.sim.moveWafer('head'); for (const [name, value] of [['platen', 90], ['carrier', 87], ['slurry', 200], ['conditioner', true]]) d.station.control(d.sim, name, value); })()`);
   await until(`${S}.coverage > 0.3 && ${S}.platenRpm > 85`, 4); await set([['head', 1 + 3 / 7]]); await until(`${PL}.sim.stack.covered === 0`, 8);
-  await set([['head', 0]]); await until(`${S}.gap >= 0.117`, 8); await b.evaluate(`${PL}.sim.moveWafer('stage')`); await until(`!!${PL}.sim.stack.result`, 4);
+  await set([['head', 0]]); await until(`${S}.gap >= 0.117`, 8); await b.evaluate(`${PL}.sim.moveWafer('cleaner')`); await until(`${S}.cleaner.phase === 'done'`, 16); await b.evaluate(`${PL}.sim.moveWafer('stage')`); await until(`!!${PL}.sim.stack.result`, 4);
   passed('6 metallization: the copper is polished back to the oxide, and the prober opens on that wafer', await handOver(5, 'prober'));
 
   await b.evaluate(`(() => { const d = ${PL}, o = d.sim.state.offset; for (const [name, value] of [['x', -o.x], ['y', -o.y], ['z', 50], ['contact', true], ['probe', true]]) d.station.control(d.sim, name, value); })()`);
@@ -1458,6 +1467,8 @@ async function labFit(t) {
   await sleep(2500); await b.evaluate(`${LAB}.setStrip('open')`); await sleep(1500);
   const narrow = await b.evaluate(NARROW);
   t.expect(narrow.wider <= 0 && narrow.title < 34, 'at a phone\'s width the page is no wider than the window and its title stays on one line', JSON.stringify(narrow));
+  const guideButton = await b.evaluate("(() => { const r = document.getElementById('help-open').getBoundingClientRect(); return { left: r.left, right: r.right, width: innerWidth }; })()");
+  t.expect(guideButton.left >= 0 && guideButton.right <= guideButton.width, 'the learning guide button is entirely visible at a phone\'s width', JSON.stringify(guideButton));
   await t.shot('390x844');
 }
 
@@ -1629,7 +1640,7 @@ async function standalone(t) {
     await drive([['rotation', 60], ['current', 20]]); await reached(b, `${PS}.thickness > 775`, 120000);
     await drive([['current', 0]]); await sleep(500); await drive([['head', 0]]); await reached(b, `${PL}.sim.canMeasure()`, 60000);
     await b.evaluate(`(() => { const d = ${PL}; d.sim.measure(); d.finishStation(); })()`);
-    t.expect(await reached(b, `${PL}.stage === 1 && ${PL}.station.scene === 'cmp' && Object.keys(${PL}.scene.parts).length === 14`, 60000), 'after the plating, the polisher of the learning lab opens inside the file');
+    t.expect(await reached(b, `${PL}.stage === 1 && ${PL}.station.scene === 'cmp' && Object.keys(${PL}.scene.parts).length === 16`, 60000), 'after the plating, the polisher of the learning lab opens with its cleaner inside the file');
     await sleep(3000); await t.shot('5-process-lab-polisher');
   }
 
