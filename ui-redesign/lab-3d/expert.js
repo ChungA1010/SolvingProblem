@@ -153,8 +153,8 @@
   ];
   function renderQuests() { $('quests').innerHTML = QUESTS.map(([t], i) => `<li data-done="${done.has(i)}">${done.has(i) ? '✓' : '○'} ${t}</li>`).join(''); }
   function renderRuns(active) {
-    $('runs').innerHTML = runs.length ? runs.map((r, i) => `<tr data-i="${i}" ${i === active ? 'class="active"' : ''}><td>${i + 1}</td><td>${describe(r.strategy)}</td><td>${r.summary.ok}/24</td><td>${r.summary.measures}회</td><td>${r.summary.pads} · ${r.summary.dummies}</td><td>${r.summary.minutes}분</td><td><b>${r.summary.score}</b></td></tr>`).join('')
-      : '<tr><td colspan="7" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr>';
+    $('runs').innerHTML = runs.length ? runs.map((r, i) => `<tr data-i="${i}" ${i === active ? 'class="active"' : ''} title="${describe(r.strategy).replace(/<[^>]+>/g, '')}"><td>#${i + 1}</td><td>${r.summary.ok}/24</td><td>${r.summary.measures}회</td><td>${r.summary.pads + r.summary.dummies}</td><td>${r.summary.minutes}분</td><td><b>${r.summary.score}</b></td></tr>`).join('')
+      : '<tr><td colspan="6" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr>';
     $('best').textContent = runs.length ? `최고 점수 ${Math.max(...runs.map(r => r.summary.score))}` : '최고 점수 —';
   }
   $('runs').addEventListener('click', e => {

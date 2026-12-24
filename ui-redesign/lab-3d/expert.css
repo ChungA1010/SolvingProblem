@@ -92,3 +92,31 @@ dialog input[type="range"] { width: 100%; accent-color: var(--brand); }
 .legend-zone { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 6px; }
 .legend-zone i { display: inline-block; width: 18px; height: 8px; border-radius: 3px; }
 .z-in { background: #bfdbfe; } .z-out { background: #fed7aa; margin-left: 8px; }
+
+/* one screen: three columns at the height of the window; a panel that overflows scrolls inside itself */
+body { height: 100vh; height: 100dvh; overflow: hidden; }
+main { flex: 1 1 0; min-height: 0; grid-template-columns: minmax(300px, 340px) minmax(0, 1fr) minmax(300px, 380px); gap: 12px; padding: 12px; }
+.col { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.col > .panel { min-height: 0; }
+#strategy { flex: 1 1 0; overflow: auto; padding: 12px 14px; }
+.col-mid > .panel { flex: 1 1 0; display: flex; flex-direction: column; }
+.col-mid .charts { flex: 1 1 0; min-height: 0; grid-template-rows: 1fr 1fr; }
+.col-mid .charts figure { min-height: 0; }
+.col-mid .insights { flex: 0 0 auto; max-height: 30%; overflow: auto; }
+.col-right .stage { flex: 0 0 auto; }
+.col-right .stage canvas { height: 210px; }
+.col-right > .panel:last-child { flex: 1 1 0; overflow: auto; }
+.var { padding: 6px 0; }
+.var .why { display: none; }
+.var:hover .why, .var:focus-within .why { display: block; }
+.var-head b { font-size: 13.5px; }
+.foot { font-size: 11px; }
+@media (max-width: 1100px) {
+  body { height: auto; overflow: auto; }
+  main { grid-template-columns: 1fr; }
+  #strategy, .col-mid > .panel, .col-right > .panel:last-child { flex: none; overflow: visible; }
+  .col-mid .charts { grid-template-rows: none; }
+}
+.run-row { position: sticky; bottom: -12px; background: var(--panel); padding: 10px 0 4px; margin-bottom: -4px; }
+#run-name { font-size: 12.5px; text-align: right; }
+.runs th, .runs td { white-space: nowrap; }

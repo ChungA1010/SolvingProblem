@@ -30,12 +30,7 @@
   </header>
 
   <main>
-    <section class="left">
-      <div class="panel stage">
-        <h2>CMP 공정 시각화 <button type="button" class="link" id="help">이 실험실 사용법</button></h2>
-        <canvas id="scene" aria-label="CMP 연마 장비"></canvas>
-        <div class="stage-tag" id="stage-tag" hidden></div>
-      </div>
+    <section class="col col-left">
       <div class="panel" id="strategy">
         <h2>운영 전략 <span class="muted">내가 정합니다</span></h2>
         <div id="vars-plan"></div>
@@ -45,8 +40,7 @@
         <div class="run-row"><button type="button" class="btn primary wide" id="run">▶ 이 전략으로 24장 돌리기</button><button type="button" class="btn" id="reseed" title="장비 상태의 무작위 흐름을 새로 뽑습니다. 비교표는 비워집니다.">장비 운 바꾸기</button></div>
       </div>
     </section>
-
-    <section class="right">
+    <section class="col col-mid">
       <div class="panel">
         <h2>연속 공정 분석 <span class="muted" id="run-name">아직 돌린 전략이 없습니다</span></h2>
         <div class="charts">
@@ -57,14 +51,21 @@
         </div>
         <ul class="insights" id="insights" aria-live="polite"></ul>
       </div>
+    </section>
+    <section class="col col-right">
+      <div class="panel stage">
+        <h2>CMP 공정 시각화 <button type="button" class="link" id="help">이 실험실 사용법</button></h2>
+        <canvas id="scene" aria-label="CMP 연마 장비"></canvas>
+        <div class="stage-tag" id="stage-tag" hidden></div>
+      </div>
       <div class="panel">
-        <h2>전략 비교 <span class="muted">같은 장비 운 · 행을 누르면 그래프를 다시 봅니다</span></h2>
-        <table class="runs"><thead><tr><th>#</th><th>전략</th><th>목표 안</th><th>측정</th><th>패드·더미</th><th>연마 시간</th><th>점수</th></tr></thead><tbody id="runs"><tr><td colspan="7" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr></tbody></table>
+        <h2>전략 비교 <span class="muted">행을 누르면 그 전략을 다시 봅니다</span></h2>
+        <table class="runs"><thead><tr><th>전략</th><th>목표 안</th><th>측정</th><th title="패드 교체 + 더미 웨이퍼">교체·더미</th><th>연마</th><th>점수</th></tr></thead><tbody id="runs"><tr><td colspan="6" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr></tbody></table>
         <p class="muted small">점수 = 목표 안 1장 +10 · 측정 1회 −2 · 패드 교체 −15 · 더미 웨이퍼 −5 · 연마 2분마다 −1 (교육용 가정)</p>
         <h3>도전 과제</h3>
         <ul class="quests" id="quests"></ul>
+        <p class="foot muted">장비 상태(웨이퍼마다 달라지는 깎이는 속도)는 PHM 2016 CMP 실제 공장 기록(레시피 A456)으로 학습한 모델이 만듭니다. nm 값은 기록의 변화 비율을 환산한 값이고, 목표 범위 ±5%와 점수는 교육용 설정입니다. 슬러리·회전 속도는 기록에서 효과를 확인하지 못해 레시피 값으로 고정했습니다.</p>
       </div>
-      <p class="foot muted">장비 상태(웨이퍼마다 달라지는 깎이는 속도)는 PHM 2016 CMP 실제 공장 기록(레시피 A456)으로 학습한 모델이 만듭니다. nm 값은 기록의 변화 비율을 환산한 값이고, 목표 범위 ±5%와 점수는 교육용 설정입니다. 슬러리·회전 속도는 기록에서 효과를 확인하지 못해 레시피 값으로 고정했습니다.</p>
     </section>
   </main>
 
