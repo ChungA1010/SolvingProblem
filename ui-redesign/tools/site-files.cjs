@@ -18,7 +18,7 @@ const PARTS = {
   'lab-sim': { what: 'the lab simulator (parked)', uses: ['shared', 'factory'], parked: true },
 };
 /** Name of a page (as the single-file build and the checks call it) -> its file. */
-const PAGES = { index: 'index.html', game: 'factory/game.html', 'lab-3d': 'lab-3d/lab-3d.html', 'process-lab': 'process-lab/process-lab.html', 'lab-sim': 'lab-sim/lab-sim.html' };
+const PAGES = { index: 'index.html', game: 'factory/game.html', 'lab-3d': 'lab-3d/lab-3d.html', expert: 'lab-3d/expert.html', 'process-lab': 'process-lab/process-lab.html', 'lab-sim': 'lab-sim/lab-sim.html' };
 /** Files at the root that belong to the site. game.html only sends an old address on to factory/game.html. */
 const ROOT_FILES = ['index.html', 'game.html'];
 /** Folders inside a part that hold sources, tests, tools, notes and local data: not part of the site. */

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="PHM 2016 실제 공장 기록으로 학습한 장비 상태 모델로, 웨이퍼 24장의 연마 시간과 측정을 결정해 보는 CMP 공정 실험실.">
+  <title>CMP Lab — 전문가용 공정 실험실</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230d6efd'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='white' stroke-width='3'/%3E%3Ccircle cx='30' cy='20' r='6' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./expert.css">
+  <!-- process-model.js only for the 3D scene's constants; the wafer-to-wafer tool state is tool-model.js (PHM 2016). -->
+  <script src="./process-model.js" defer></script>
+  <script src="./tool-model.js" defer></script>
+  <script src="./expert-sim.js" defer></script>
+  <script src="./expert-charts.js" defer></script>
+  <script src="./scene.js" defer></script>
+  <script src="./expert.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="back" href="../index.html" aria-label="CMP Lab 홈으로">‹ CMP Lab</a>
+    <h1>전문가용 공정 실험실</h1>
+    <span class="badge" title="장비 상태 모델은 PHM 2016 CMP 실제 공장 기록(레시피 A456)으로 학습했습니다. 화면의 nm 값은 기록의 변화 비율을 환산한 값입니다.">PHM 2016 실제 기록 기반 시뮬레이션</span>
+    <span class="spacer"></span>
+    <span class="pill">레시피 A456</span>
+    <span class="pill" id="chapter-pill">1장</span>
+    <span class="pill strong" id="score">측정 0장</span>
+    <div class="seg" id="speed" role="group" aria-label="연마 배속">
+      <button type="button" data-speed="1" aria-pressed="false">1×</button><button type="button" data-speed="4" aria-pressed="true">4×</button><button type="button" data-speed="16" aria-pressed="false">16×</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="left">
+      <div class="panel stage">
+        <h2>CMP 공정 시각화</h2>
+        <canvas id="scene" aria-label="CMP 연마 장비"></canvas>
+        <div class="stage-tag" id="stage-tag" hidden></div>
+      </div>
+      <div class="row2">
+        <div class="panel" id="last">
+          <h2>직전 공정 결과</h2>
+          <div id="last-body"><p class="muted">아직 연마한 웨이퍼가 없습니다.</p></div>
+        </div>
+        <div class="panel" id="next">
+          <h2>다음 공정 <span class="muted" id="wafer-no">웨이퍼 1 / 24</span></h2>
+          <div class="pred">
+            <span class="muted">예상 MRR</span><b id="pred-mrr">—</b><span class="muted" id="pred-range"></span>
+          </div>
+          <label class="time">
+            <span>연마 시간</span>
+            <input type="range" id="time" min="150" max="300" step="1" value="222">
+            <b id="time-value">222 s</b>
+          </label>
+          <div class="time-help"><span class="muted" id="rec-text">권장 —</span><button type="button" class="link" id="use-rec">권장대로</button></div>
+          <div class="aim" aria-label="예상 제거량과 목표 범위">
+            <div class="aim-track"><i class="aim-target"></i><i class="aim-range" id="aim-range"></i><i class="aim-mid" id="aim-mid"></i></div>
+            <div class="aim-scale"><span>850</span><span>목표 950~1,050 nm</span><span>1,150</span></div>
+            <p class="aim-text" id="aim-text"></p>
+          </div>
+          <div class="pad">
+            <span>패드 사용량 <b id="pad-value">—</b></span>
+            <span class="bar"><i id="pad-bar"></i></span>
+            <button type="button" class="btn small" id="pad-change">패드 교체</button>
+          </div>
+          <div class="actions" id="actions">
+            <button type="button" class="btn primary wide" id="go">▶ 연마 시작</button>
+          </div>
+          <p class="coach" id="coach" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel right">
+      <h2>연속 공정 분석</h2>
+      <div class="charts">
+        <figure><figcaption>목표 및 계측 제거량 <span class="legend"><i class="dot blue"></i>계측 <i class="dash gray"></i>처음 시간 그대로였다면</span></figcaption><svg id="c-removal" role="img" aria-label="웨이퍼별 제거량"></svg></figure>
+        <figure><figcaption>예측 및 계측 MRR <span class="legend"><i class="dot blue"></i>계측 <i class="dash gray"></i>예측 <i class="box"></i>예측 범위 90%</span></figcaption><svg id="c-mrr" role="img" aria-label="웨이퍼별 MRR"></svg></figure>
+        <figure><figcaption>패드 사용량 <span class="legend">실제 기록 최대치 = 100%</span></figcaption><svg id="c-pad" role="img" aria-label="패드 사용량"></svg></figure>
+        <figure><figcaption>연마 시간 <span class="legend">세로선: 휴지 · 패드 교체</span></figcaption><svg id="c-time" role="img" aria-label="웨이퍼별 연마 시간"></svg></figure>
+      </div>
+      <p class="foot muted">장비 상태(웨이퍼마다 달라지는 깎이는 속도)는 PHM 2016 실제 기록으로 학습한 모델이 만듭니다. nm 값은 기록의 변화 비율을 환산한 값이고, 목표 범위 ±5%는 교육용 설정입니다.</p>
+    </section>
+  </main>
+
+  <dialog id="card"><form method="dialog"><div id="card-body"></div><div class="card-actions" id="card-actions"></div></form></dialog>
+</body>
+</html>
