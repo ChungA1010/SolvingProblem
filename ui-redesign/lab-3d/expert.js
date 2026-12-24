@@ -1,34 +1,29 @@
-/* Expert process console: the student decides polish time, measuring and pad changes for 24 wafers.
- * The tool state comes from tool-model.js (PHM 2016) through expert-sim.js; the 3D view only shows what happens,
- * so it is driven by buttons (a small view is hard to drag in). */
+/* Expert process console: the student sets an operating strategy, runs 24 wafers and compares strategies on the
+ * same tool luck. The tool state comes from tool-model.js (PHM 2016) through expert-sim.js; the 3D view plays the
+ * run back, so nothing in it has to be dragged. */
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const Sim = window.LabExpertSim, Charts = window.LabExpertCharts, P = window.Lab3DProcess;
-  const fmt = v => Math.round(v).toLocaleString('ko-KR'), fmt1 = v => v.toFixed(1);
-  
-  const seed = Number(new URLSearchParams(location.search).get('seed')) || (Date.now() % 100000) + 1;
-
-  let game = Sim.create({ seed, Tool: window.Lab3DTool }), info = null, busy = false, speed = 4, guesses = {};
-  const C = game.C, lo = C.target * (1 - C.tol), hi = C.target * (1 + C.tol);
+  const Sim = window.LabExpertSim, Charts = window.LabExpertCharts, P = window.Lab3DProcess, C = Sim.C;
+  const fmt = v => Math.round(v).toLocaleString('ko-KR');
+  const lo = C.target * (1 - C.tol), hi = C.target * (1 + C.tol);
+  let seed = Number(new URLSearchParams(location.search).get('seed')) || (Date.now() % 100000) + 1;
+  let strategy = { ...Sim.DEFAULT }, runs = [], playing = false, speed = 4;
+  const done = new Set();
 
   // ---------- 3D view: a view object the scene draws from ----------
   const T = P.constants.headTravel;
-  const look = { where: 'pedestal', id: 1, gap: T, gapGoal: T, polishing: false, platen: 30, cond: false, measuring: false };
+  const look = { where: 'pedestal', id: 1, gap: T, gapGoal: T, polishing: false, platen: 30, cond: false };
   const spin = { platen: 0, carrier: 0, sweep: 0 };
   let scene = null;
-  try {
-    scene = window.CMPLab3DScene.create({
-      canvas: $('scene'), constants: P.constants,
-      on: { press: name => { if (name === 'stage') $('measure')?.click(); }, wafer: target => { if (target === 'stage') $('measure')?.click(); else if (target === 'pedestal') $('skip')?.click(); } },
-    });
-  } catch (e) { $('scene').replaceWith(Object.assign(document.createElement('p'), { className: 'muted', textContent: '이 브라우저에서는 3D 화면을 열 수 없습니다(WebGL 2 필요). 실험은 그대로 할 수 있습니다.' })); }
+  try { scene = window.CMPLab3DScene.create({ canvas: $('scene'), constants: P.constants }); }
+  catch (e) { $('scene').replaceWith(Object.assign(document.createElement('p'), { className: 'muted', textContent: '이 브라우저에서는 3D 화면을 열 수 없습니다(WebGL 2 필요). 실험은 그대로 할 수 있습니다.' })); }
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    look.gap += Math.sign(look.gapGoal - look.gap) * Math.min(Math.abs(look.gapGoal - look.gap), dt * 0.25);
+    look.gap += Math.sign(look.gapGoal - look.gap) * Math.min(Math.abs(look.gapGoal - look.gap), dt * 0.6);
     const rpm = look.polishing ? 90 : look.platen;
-    spin.platen += rpm * Math.PI / 30 * dt; spin.carrier += (look.polishing ? 87 : 0) * Math.PI / 30 * dt; if (look.cond) spin.sweep += dt * 2;
+    spin.platen += rpm * Math.PI / 30 * dt; spin.carrier += (look.polishing ? 87 : 0) * Math.PI / 30 * dt; if (look.cond) spin.sweep += dt * 3;
     if (scene) {
       scene.update({
         gap: look.gap, pressure: look.polishing ? 3 : 0, contact: look.polishing, polishing: look.polishing, platenRpm: rpm,
@@ -44,6 +39,111 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
   function tag(text) { $('stage-tag').hidden = !text; $('stage-tag').textContent = text || ''; }
 
+  // ---------- strategy controls ----------
+  const LABEL = {
+    period: { 1: '매 장 측정', 2: '2장마다 측정', 3: '3장마다 측정', 5: '5장마다 측정', 0: '측정 안 함' },
+    afterRest: { none: '휴지 대응 없음', shorten: '휴지 후 시간 단축', dummy: '휴지 후 더미' },
+    padAt: { 0.6: '패드 60% 교체', 0.8: '패드 80% 교체', null: '패드 교체 안 함' },
+    scenario: { low: '휴지 적음', mid: '휴지 보통', high: '휴지 잦음' },
+  };
+  const describe = s => [LABEL.period[s.period], `보정 ${Math.round(s.gain * 100)}%`, LABEL.afterRest[s.afterRest], LABEL.padAt[s.padAt], LABEL.scenario[s.scenario]].join(' · ');
+  const parse = (key, v) => key === 'afterRest' || key === 'scenario' ? v : v === '' ? null : Number(v);
+  function syncControls() {
+    document.querySelectorAll('#strategy .seg').forEach(seg => seg.querySelectorAll('button').forEach(b =>
+      b.setAttribute('aria-pressed', parse(seg.dataset.key, b.dataset.v) === strategy[seg.dataset.key])));
+    $('gain').value = Math.round(strategy.gain * 100); $('gain-v').textContent = `${$('gain').value}%`;
+  }
+  $('strategy').addEventListener('click', e => {
+    const b = e.target.closest('.seg button'); if (!b || playing) return;
+    const key = b.closest('.seg').dataset.key; strategy[key] = parse(key, b.dataset.v); syncControls();
+  });
+  $('gain').addEventListener('input', () => { strategy.gain = Number($('gain').value) / 100; $('gain-v').textContent = `${$('gain').value}%`; });
+
+  // ---------- charts ----------
+  function renderCharts(r, upto) {
+    const H = r ? r.history.slice(0, upto) : [], ev = r ? r.events.filter(e => e.n <= upto).map(e => ({ x: e.n, kind: e.kind, label: e.kind === 'pad' ? '패드' : '휴지' })) : [];
+    Charts.render($('c-removal'), {
+      xMax: 24, yMin: 850, yMax: 1150, yLabel: 'nm', band: { lo, hi }, refLine: C.target, events: ev,
+      series: [
+        { kind: 'line', color: 'gray', dashed: true, data: H.map(h => ({ x: h.n, y: h.baseline.removal })) },
+        { kind: 'points', color: 'blue', data: H.map(h => ({ x: h.n, y: h.removal, hollow: !h.measured, title: `${h.n}번 ${fmt(h.removal)} nm · ${h.seconds}초${h.measured ? '' : ' · 측정 안 함'}${h.rested ? ' · 휴지 직후' : ''}` })) },
+      ],
+    });
+    Charts.render($('c-mrr'), {
+      xMax: 24, yMin: 230, yMax: 310, yLabel: 'nm/min', events: ev,
+      range: H.map(h => ({ x: h.n, lo: h.prediction.low, hi: h.prediction.high })),
+      series: [
+        { kind: 'line', color: 'gray', dashed: true, data: H.map(h => ({ x: h.n, y: h.prediction.mrr })) },
+        { kind: 'points', color: 'blue', data: H.map(h => ({ x: h.n, y: h.mrr, hollow: !h.measured, title: `${h.n}번 실제 ${h.mrr} / 예측 ${h.prediction.mrr} nm/min` })) },
+      ],
+    });
+    Charts.render($('c-pad'), { xMax: 24, yMin: 0, yMax: 120, yLabel: '%', refLine: 100, events: ev,
+      series: [{ kind: 'line', color: 'blue', data: H.map(h => ({ x: h.n, y: h.padShare * 100 })) }] });
+    Charts.render($('c-time'), { xMax: 24, yMin: 190, yMax: 250, yLabel: 's', refLine: C.startTime, events: ev,
+      series: [{ kind: 'line', color: 'blue', data: H.map(h => ({ x: h.n, y: h.seconds })) }, { kind: 'points', color: 'blue', data: H.map(h => ({ x: h.n, y: h.seconds })) }] });
+  }
+
+  // ---------- what the run says ----------
+  function insights(r, prev) {
+    const s = r.summary, st = r.strategy, out = [];
+    out.push(`<b>${s.ok}/24장 목표 안</b> · 레시피 시간 그대로였다면 ${s.baselineOk}장 (${s.ok - s.baselineOk >= 0 ? '+' : ''}${s.ok - s.baselineOk}장). 점수 <b>${s.score}</b>.`);
+    if (prev) { const d = s.score - prev.summary.score; out.push(`직전 전략(#${runs.length - 1})보다 점수 ${d >= 0 ? '+' : ''}${d}, 목표 안 ${s.ok - prev.summary.ok >= 0 ? '+' : ''}${s.ok - prev.summary.ok}장.`); }
+    if (s.restWafers) out.push(`휴지 직후 ${s.restWafers}장 중 ${s.restOk}장 목표 안.` + (st.afterRest === 'none' && s.restOk < s.restWafers ? ' 쉬고 난 첫 장은 빨리 깎이는데 제어기는 이걸 모릅니다. "휴지 후 첫 장" 대응을 바꿔 보세요.' : ''));
+    else if (st.afterRest === 'dummy') out.push(`더미 웨이퍼 ${s.dummies}장이 휴지 직후의 빠른 첫 장을 대신 깎았습니다. 제품 손실은 없지만 비용(−${s.dummies * C.points.dummy}점)이 들었습니다.`);
+    if (st.period === 0) out.push('측정을 안 하면 모델이 장비 상태를 전혀 따라가지 못합니다. 예측이 계속 평균값(270)에 머무는 걸 MRR 그래프에서 보세요.');
+    else if (st.period >= 3) out.push(`측정을 ${s.measures}회로 줄여 비용은 아꼈지만, 측정 사이에는 예측 범위(파란 띠)가 넓어집니다.`);
+    else if (st.period === 1) out.push(`매 장 측정하면 가장 정확하지만 측정 비용이 −${s.measures * C.points.measure}점입니다. 2~3장마다로 줄이면 어떨까요?`);
+    if (s.pads) out.push(`패드를 ${s.pads}번 바꿨습니다. 실제 기록에서 이 정도 사용량의 마모 효과는 작아서, 일찍 바꾸면 비용(−${s.pads * C.points.pad}점)이 더 클 수 있습니다.`);
+    if (st.gain === 0 && st.period > 0) out.push('보정 0%면 측정해도 연마 시간을 안 고칩니다. 측정 비용만 들고 효과가 없습니다.');
+    $('insights').innerHTML = out.map(t => `<li>${t}</li>`).join('');
+  }
+
+  const QUESTS = [
+    ['목표 안 20장 이상 만들기', r => r.summary.ok >= 20],
+    ['점수 155점 이상 (정확도와 비용의 균형)', r => r.summary.score >= 155],
+    ['휴지 잦음에서 휴지 직후 불량 0장', r => r.strategy.scenario === 'high' && r.history.every(h => !h.rested || h.ok)],
+  ];
+  function renderQuests() { $('quests').innerHTML = QUESTS.map(([t], i) => `<li data-done="${done.has(i)}">${done.has(i) ? '✓' : '○'} ${t}</li>`).join(''); }
+  function renderRuns(active) {
+    $('runs').innerHTML = runs.length ? runs.map((r, i) => `<tr data-i="${i}" ${i === active ? 'class="active"' : ''}><td>${i + 1}</td><td>${describe(r.strategy)}</td><td>${r.summary.ok}/24</td><td>${r.summary.measures}회</td><td>${r.summary.pads} · ${r.summary.dummies}</td><td><b>${r.summary.score}</b></td></tr>`).join('')
+      : '<tr><td colspan="6" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr>';
+    $('best').textContent = runs.length ? `최고 점수 ${Math.max(...runs.map(r => r.summary.score))}` : '최고 점수 —';
+  }
+  $('runs').addEventListener('click', e => {
+    const i = Number(e.target.closest('tr[data-i]')?.dataset.i); if (playing || Number.isNaN(i)) return;
+    const r = runs[i]; renderCharts(r, 24); insights(r, runs[i - 1]); renderRuns(i); $('run-name').textContent = `#${i + 1} ${describe(r.strategy)}`;
+  });
+
+  // ---------- running a strategy ----------
+  async function play(r) {
+    const step = { 1: 700, 4: 220, 16: 60 }[speed];
+    for (const h of r.history) {
+      const e = r.events.filter(x => x.n === h.n);
+      if (e.some(x => x.kind === 'rest')) { look.platen = 0; tag(`⏸ 휴지 ${C.restMinutes}분`); await wait(step * 2.5); look.platen = 30; }
+      if (e.some(x => x.kind === 'pad')) { look.platen = 0; look.cond = true; tag('패드 교체'); await wait(step * 2.5); look.cond = false; look.platen = 30; }
+      if (h.rested && r.strategy.afterRest === 'dummy') { tag('더미 웨이퍼'); }
+      look.id = h.n; look.where = 'head'; look.gapGoal = 0; look.polishing = true; tag(`웨이퍼 ${h.n} · ${h.seconds}초`);
+      await wait(step);
+      look.polishing = false; look.gapGoal = T;
+      if (h.measured) { look.where = 'stage'; scene?.startMeasuring(Math.max(0.2, step / 1000)); }
+      else look.where = 'pedestal';
+      renderCharts(r, h.n);
+      await wait(step * 0.6);
+    }
+    tag(''); look.where = 'pedestal'; look.id = 0;
+  }
+  async function runNow() {
+    if (playing) return; playing = true; $('run').disabled = $('reseed').disabled = true;
+    const r = Sim.run({ Tool: window.Lab3DTool, seed, strategy: { ...strategy } });
+    runs.push(r); $('run-name').textContent = `#${runs.length} ${describe(r.strategy)}`; $('insights').innerHTML = '<li class="muted">돌리는 중…</li>';
+    await play(r);
+    insights(r, runs[runs.length - 2]); renderRuns(runs.length - 1);
+    const fresh = QUESTS.map(([, ok], i) => ok(r) && !done.has(i) ? i : -1).filter(i => i >= 0);
+    fresh.forEach(i => done.add(i)); renderQuests();
+    playing = false; $('run').disabled = $('reseed').disabled = false;
+    if (fresh.length) card(`<p class="kicker">도전 과제 달성</p><h3>✓ ${fresh.map(i => QUESTS[i][0]).join('<br>✓ ')}</h3><p>${done.size === QUESTS.length ? '세 과제를 모두 달성했습니다. 이제 공장의 공정 엔지니어처럼 정확도와 비용을 저울질할 수 있어요.' : `남은 과제 ${QUESTS.length - done.size}개.`}</p>`, [['계속', 'ok', true]]);
+  }
+
   // ---------- cards ----------
   function card(html, buttons) {
     return new Promise(resolve => {
@@ -54,170 +154,31 @@
       const d = $('card'); d.onclose = () => resolve(d.returnValue); d.showModal();
     });
   }
-  const CHAPTERS = {
-    1: ['1장 · 같은 레시피, 다른 결과', '<p>먼저 레시피대로 <b>같은 시간(222초)</b>으로 4장을 깎아 봅니다. 연마가 끝나면 <b>측정</b>해서 결과를 확인하세요.</p><p class="evidence">같은 조건인데 결과가 같을까요? 장비 상태는 실제 공장 기록처럼 웨이퍼마다 조금씩 달라집니다.</p>'],
-    2: ['2장 · 측정하고 보정하기', '<p>이제 <b>연마 시간</b>을 직접 정할 수 있습니다. 모델은 측정값으로 장비 상태를 추정해 다음 장의 MRR을 예측합니다.</p><p class="evidence">시간 막대를 움직여 <b>예상 제거량 범위를 초록 목표 칸 안에</b> 넣어 보세요. 어렵다면 [권장대로]를 누르면 됩니다.</p>'],
-    3: ['3장 · 장비 상태 사건', '<p>실제 공장에서는 교대, 점검으로 장비가 멈춥니다. 쉬고 난 뒤 장비는 어떻게 깎을까요?</p><p class="evidence">사건이 생기면 실제 기록에서 확인된 사실을 알려 드립니다. 결과를 <b>먼저 맞혀 보는</b> 장도 있습니다.</p>'],
-    4: ['4장 · 측정 줄이기', '<p>측정은 시간과 비용이 듭니다. 마지막 6장은 <b>측정을 2번만</b> 할 수 있습니다.</p><p class="evidence">측정하지 않으면 예측 범위가 넓어집니다. 언제 잴지, 패드를 언제 바꿀지 판단해 보세요. 패드 사용량이 실제 기록 범위를 넘으면 예측 근거가 약해집니다.</p>'],
-  };
-
-  // ---------- panels ----------
-  function rangeOf(p, seconds) { return { mid: p.mrr * seconds / 60, low: p.low * seconds / 60, high: p.high * seconds / 60 }; }
-  const pos = v => Math.max(0, Math.min(100, (v - 850) / 300 * 100));
-  function renderNext() {
-    const s = game.status;
-    $('pad-value').textContent = `${Math.round(s.padShare * 100)}%`;
-    $('pad-bar').style.width = `${Math.min(100, s.padShare * 100)}%`; $('pad-bar').dataset.over = s.beyondRecord;
-    $('chapter-pill').textContent = info ? `${info.chapter}장 · ${info.chapterTitle}` : '실험 끝';
-    const done = game.history.length, measured = game.history.filter(r => r.measured), okN = measured.filter(r => r.shown.ok).length;
-    $('score').textContent = `측정 ${measured.length}장 중 목표 안 ${okN} · 미확인 ${done - measured.length}`;
-    if (!info) return;
-    $('wafer-no').textContent = `웨이퍼 ${info.n} / ${C.total}` + (info.measureLeft != null ? ` · 남은 측정 ${info.measureLeft}회` : '');
-    const p = info.prediction, t = Number($('time').value);
-    $('pred-mrr').textContent = `${fmt1(p.mrr)} nm/min`;
-    $('pred-range').textContent = `10번 중 9번은 ${fmt1(p.low)}~${fmt1(p.high)}`;
-    $('time-value').textContent = `${t} s`;
-    $('rec-text').textContent = info.timeLocked ? '1장은 레시피 시간(222초) 고정' : `권장 ${info.recommended} s = 목표 1,000 nm ÷ 예상 MRR`;
-    $('time').disabled = info.timeLocked || busy; $('use-rec').disabled = info.timeLocked || busy;
-    $('pad-change').disabled = busy;
-    const r = rangeOf(p, t);
-    $('aim-range').style.left = `${pos(r.low)}%`; $('aim-range').style.width = `${pos(r.high) - pos(r.low)}%`; $('aim-mid').style.left = `${pos(r.mid)}%`;
-    const inside = r.low >= lo && r.high <= hi, center = r.mid >= lo && r.mid <= hi;
-    $('aim-text').textContent = `예상 제거량 ${fmt(r.mid)} nm (${fmt(r.low)}~${fmt(r.high)}) · ` +
-      (inside ? '범위 전체가 목표 안이에요.' : center ? '가운데는 목표 안, 범위 끝은 벗어날 수 있어요.' : r.mid > hi ? '너무 많이 깎일 것 같아요. 시간을 줄여 보세요.' : '덜 깎일 것 같아요. 시간을 늘려 보세요.');
-  }
-  function renderLast(rec) {
-    const v = rec.shown;
-    const verdict = !rec.measured ? '<span class="verdict unknown">? 측정 안 함</span>' : v.ok ? '<span class="verdict ok">✓ 목표 안</span>' : `<span class="verdict bad">✕ 목표 ${v.removal > C.target ? '초과' : '미달'}</span>`;
-    $('last-body').innerHTML = `${verdict}<dl>
-      <dt>웨이퍼</dt><dd>${rec.n}번${rec.rested ? ' · 휴지 직후' : ''}${rec.padIsNew ? ' · 새 패드' : ''}</dd>
-      <dt>연마 시간</dt><dd>${rec.seconds} s</dd>
-      <dt>계측 제거량</dt><dd>${rec.measured ? fmt(v.removal) + ' nm' : '—'}</dd>
-      <dt>계측 MRR</dt><dd>${rec.measured ? fmt1(v.mrr) + ' nm/min' : '—'}</dd>
-      <dt>예측했던 MRR</dt><dd>${fmt1(rec.prediction.mrr)} nm/min</dd></dl>`;
-    $('coach').textContent = rec.coach + (guesses[rec.n] != null && rec.measured ? ` (내 예상 ${fmt(guesses[rec.n])} nm → 실제 ${fmt(v.removal)} nm)` : '');
-  }
-  function renderCharts(final = false) {
-    const H = game.history, ev = game.events.map(e => ({ x: e.n, kind: e.kind, label: e.kind === 'pad' ? '패드 교체' : `휴지 ${e.minutes}분` }));
-    const seen = r => final || r.measured;
-    Charts.render($('c-removal'), {
-      xMax: 24, yMin: 850, yMax: 1150, yLabel: 'nm', band: { lo, hi }, refLine: C.target, events: ev,
-      series: [
-        { kind: 'line', color: 'gray', dashed: true, data: H.filter(seen).map(r => ({ x: r.n, y: r.baseline.removal })) },
-        { kind: 'points', color: 'blue', data: H.filter(seen).map(r => ({ x: r.n, y: r.truth.removal, hollow: !r.measured, title: `${r.n}번 ${fmt(r.truth.removal)} nm${r.measured ? '' : ' (측정 안 함, 끝나고 공개)'}` })) },
-      ],
-    });
-    Charts.render($('c-mrr'), {
-      xMax: 24, yMin: 230, yMax: 310, yLabel: 'nm/min', events: ev,
-      range: H.map(r => ({ x: r.n, lo: r.prediction.low, hi: r.prediction.high })),
-      series: [
-        { kind: 'line', color: 'gray', dashed: true, data: H.map(r => ({ x: r.n, y: r.prediction.mrr })) },
-        { kind: 'points', color: 'blue', data: H.filter(seen).map(r => ({ x: r.n, y: r.truth.mrr, hollow: !r.measured, title: `${r.n}번 ${fmt1(r.truth.mrr)} nm/min` })) },
-      ],
-    });
-    Charts.render($('c-pad'), { xMax: 24, yMin: 0, yMax: 120, yLabel: '%', refLine: 100, events: ev,
-      series: [{ kind: 'line', color: 'blue', data: H.map(r => ({ x: r.n, y: r.padUsage / C.padUsageSeen * 100 })) }] });
-    Charts.render($('c-time'), { xMax: 24, yMin: 180, yMax: 260, yLabel: 's', refLine: C.startTime, events: ev,
-      series: [{ kind: 'line', color: 'blue', data: H.map(r => ({ x: r.n, y: r.seconds })) }, { kind: 'points', color: 'blue', data: H.map(r => ({ x: r.n, y: r.seconds })) }] });
-  }
-  function setActions(kind) {
-    const a = $('actions');
-    if (kind === 'go') a.innerHTML = '<button type="button" class="btn primary wide" id="go">▶ 연마 시작</button>';
-    else if (kind === 'after') {
-      const noBudget = info.measureLeft === 0;
-      a.innerHTML = `<button type="button" class="btn primary wide" id="measure" ${noBudget ? 'disabled' : ''}>📏 측정하기</button><button type="button" class="btn wide" id="skip">➜ 측정 없이 반출</button>`;
-    } else a.innerHTML = '<button type="button" class="btn primary wide" id="report">결과 리포트 보기</button>';
-  }
-
-  // ---------- flow ----------
-  async function prepare() {
-    info = game.current();
-    if (!info) { setActions('report'); renderNext(); renderCharts(true); return report(); }
-    const prev = game.history[game.history.length - 1];
-    if (!prev || prev.chapter !== info.chapter) {
-      const [title, body] = CHAPTERS[info.chapter];
-      await card(`<p class="kicker">웨이퍼 ${info.n}~</p><h3>${title}</h3>${body}`, [['시작', 'ok', true]]);
-    }
-    if (info.rest) {
-      look.platen = 0; tag(`⏸ 휴지 ${info.rest.minutes}분 · ${info.rest.reason}`);
-      await card(`<p class="kicker">장비 상태 사건</p><h3>⏸ 장비가 ${info.rest.minutes}분 쉬었습니다 (${info.rest.reason})</h3>
-        <p class="evidence">실제 공장 기록에서, 8분 넘게 쉰 뒤 <b>첫 웨이퍼는 평균 2.8% 더 빨리</b> 깎였습니다(빠진 기록 없이 실제로 쉰 71장). 두 번째 장부터는 평소로 돌아왔습니다.</p>
-        <p>모델의 예측에는 이 효과가 반영되어 있습니다. 이번 장의 연마 시간을 정해 보세요.</p>`, [['확인', 'ok', true]]);
-      look.platen = 30; tag('');
-    }
-    $('time').value = info.timeLocked ? C.startTime : (game.history.length ? game.history[game.history.length - 1].seconds : C.startTime);
-    look.where = 'pedestal'; look.id = info.n; look.gapGoal = T;
-    setActions('go'); renderNext();
-  }
-  async function go() {
-    if (busy) return; busy = true;
-    const seconds = Number($('time').value);
-    if (info.askGuess) {
-      const r = rangeOf(info.prediction, seconds);
-      const g = await card(`<p class="kicker">먼저 맞혀 보기</p><h3>이번 장은 몇 nm 깎일까요?</h3><p>방금 쉬고 난 첫 장입니다. 연마 시간 ${seconds}초 기준, 모델 예상은 ${fmt(r.mid)} nm입니다.</p>
-        <input type="range" id="guess" min="900" max="1100" step="5" value="${Math.round(r.mid / 5) * 5}" oninput="document.getElementById('guess-v').textContent=this.value+' nm'">
-        <p style="text-align:center"><b id="guess-v">${Math.round(r.mid / 5) * 5} nm</b></p>`, [['이 값으로 예상', 'ok', true]]);
-      if (g === 'ok') guesses[info.n] = Number(document.getElementById('guess').value);
-    }
-    $('actions').querySelectorAll('button').forEach(b => b.disabled = true); renderNext();
-    look.where = 'head'; await wait(500); look.gapGoal = 0; await wait(600);
-    game.polish(seconds);
-    look.polishing = true; tag(`연마 중 · ${seconds}초`); await wait(seconds / 20 / speed * 1000 + 400); look.polishing = false; tag('');
-    look.gapGoal = T; await wait(600);
-    setActions('after');
-  }
-  async function finish(measure) {
-    $('actions').querySelectorAll('button').forEach(b => b.disabled = true);
-    if (measure) { look.where = 'stage'; await wait(450); scene?.startMeasuring(1.4); tag('계측 중'); await wait(1500); tag(''); }
-    else { look.where = 'pedestal'; await wait(450); }
-    const rec = game.finish(measure);
-    look.where = null; await wait(250);
-    renderLast(rec); renderCharts(); busy = false;
-    await prepare();
-  }
-  async function padChange() {
-    if (busy) return; busy = true; renderNext();
-    tag('패드 교체 중'); look.platen = 0; look.cond = true; await wait(1800); look.cond = false; look.platen = 30; tag('');
-    game.replacePad(); busy = false; renderNext();
-    $('coach').textContent = '새 패드를 붙였습니다. 실제 기록에서 새 패드의 첫 장은 평소와 조금 다르게 깎였습니다.';
-  }
-  async function report() {
-    const s = game.summary(), H = game.history;
-    const hidden = H.filter(r => !r.measured), hiddenBad = hidden.filter(r => !r.truth.ok).length;
-    renderCharts(true);
-    const g = Object.entries(guesses).map(([n, v]) => { const r = H.find(x => x.n === Number(n)); return `<li>${n}번 웨이퍼: 내 예상 ${fmt(v)} nm → 실제 ${fmt(r.truth.removal)} nm</li>`; }).join('');
-    const again = await card(`<p class="kicker">실험 끝</p><h3>결과 리포트</h3>
-      <table>
-        <tr><td>목표 안 (24장 전체, 미측정 포함)</td><td>${s.totalOk} / ${s.total}</td></tr>
-        <tr><td>처음 시간(222초) 그대로였다면</td><td>${s.baselineOk} / ${s.total}</td></tr>
-        <tr><td>측정 횟수</td><td>${s.measured}회</td></tr>
-        <tr><td>측정 안 한 ${hidden.length}장 중 실제로 목표 밖</td><td>${hiddenBad}장</td></tr>
-      </table>
-      <p class="evidence">한 판에는 운이 섞입니다. 같은 장비 모델로 400판을 돌리면 <b>매번 측정하고 권장 시간을 쓴 경우 평균 75%</b>, <b>처음 시간 그대로는 60%</b>가 목표 안이었습니다(4판 중 1판은 그대로가 같거나 나음).</p>
-      ${g ? `<p><b>먼저 맞혀 보기</b></p><ul>${g}</ul>` : ''}
-      <p><b>오늘 확인한 것</b></p>
-      <ul><li>같은 레시피라도 장비 상태가 웨이퍼마다 달라 결과가 흔들린다.</li><li>쉬고 난 첫 장, 새 패드 첫 장처럼 장비 상태가 바뀌는 순간이 있다.</li><li>측정을 줄이면 예측 범위만 보고 판단해야 하고, 그만큼 놓치는 웨이퍼가 생긴다.</li></ul>
-      <p class="muted">그래프의 빈 동그라미가 측정하지 않았던 웨이퍼의 실제 결과입니다.</p>`, [['그래프 보기', 'close'], ['다시 하기', 'again', true]]);
-    if (again === 'again') location.reload();
-  }
+  const HELP = [
+    `<p class="kicker">전문가용 공정 실험실 · 1/3</p><h3>당신은 CMP 공정 엔지니어입니다</h3>
+     <p>매 웨이퍼를 <b>1,000 nm ± 50 nm</b>만큼 깎아야 합니다. 깎이는 양 = 깎이는 속도(MRR) × 연마 시간입니다.</p>
+     <p class="evidence">그런데 같은 레시피라도 <b>장비 상태가 웨이퍼마다 달라 MRR이 흔들립니다.</b> 실제 공장 기록(PHM 2016)에서 결과를 좌우한 것은 압력·슬러리 같은 조건보다 이런 장비 상태였습니다.</p>`,
+    `<p class="kicker">2/3 · 엔지니어가 하는 일</p><h3>측정하고, 예측하고, 시간을 고친다</h3>
+     <ul><li><b>측정</b>하면 모델이 지금 장비 상태를 알게 됩니다.</li><li>모델은 다음 장의 MRR을 <b>예측</b>합니다(10번 중 9번은 들어오는 범위와 함께).</li><li>예측에 맞춰 <b>연마 시간</b>을 고칩니다. 이것이 공장의 Run-to-Run 보정입니다.</li></ul>
+     <p class="evidence">하지만 측정은 비싸고, 장비가 쉬거나 패드를 바꾸면 상태가 갑자기 달라집니다. 그래서 <b>운영 전략</b>이 필요합니다.</p>`,
+    `<p class="kicker">3/3 · 이렇게 실습합니다</p><h3>전략을 정하고 → 돌려 보고 → 비교</h3>
+     <ul><li>왼쪽 아래에서 <b>운영 전략</b> 다섯 가지를 고릅니다. 항목마다 실제 기록에서 확인된 근거가 적혀 있습니다.</li><li><b>▶ 24장 돌리기</b>를 누르면 몇 초 만에 하루치 공정이 돌아갑니다.</li><li>전략을 바꿔 다시 돌리면 <b>같은 장비 운</b>으로 비교됩니다. 결과 차이는 운이 아니라 전략 때문입니다.</li></ul>
+     <p>도전 과제 세 개를 달성해 보세요.</p>`,
+  ];
+  async function help() { for (let i = 0; i < HELP.length; i++) { const v = await card(HELP[i], i < HELP.length - 1 ? [['건너뛰기', 'skip'], ['다음', 'next', true]] : [['시작하기', 'ok', true]]); if (v !== 'next') break; } }
 
   // ---------- wiring ----------
-  document.addEventListener('click', e => {
-    const id = e.target.closest('button')?.id;
-    if (id === 'go') go(); else if (id === 'measure') finish(true); else if (id === 'skip') finish(false);
-    else if (id === 'report') report(); else if (id === 'pad-change') padChange();
-    else if (id === 'use-rec' && info) { $('time').value = info.recommended; renderNext(); }
+  $('run').addEventListener('click', runNow);
+  $('help').addEventListener('click', help);
+  $('reseed').addEventListener('click', () => {
+    if (playing) return; seed = (seed * 7919 + 13) % 100000 + 1; runs = []; renderRuns(); renderCharts(null, 0);
+    $('insights').innerHTML = '<li>장비 운을 새로 뽑았습니다. 같은 전략도 결과가 달라질 수 있어요. 한 판에는 운이 섞이기 때문에, 전략은 같은 운에서 비교해야 공정합니다.</li>'; $('run-name').textContent = '아직 돌린 전략이 없습니다';
   });
-  $('time').addEventListener('input', renderNext);
   $('speed').addEventListener('click', e => {
     const b = e.target.closest('button[data-speed]'); if (!b) return;
     speed = Number(b.dataset.speed); $('speed').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   });
-
-  renderCharts();
-  card(`<p class="kicker">전문가용 공정 실험실</p><h3>당신은 CMP 공정 엔지니어입니다</h3>
-    <p>오늘 웨이퍼 24장을 <b>1,000 nm ± 50 nm</b>만큼 깎아야 합니다.</p>
-    <p>그런데 장비는 매번 조금씩 다르게 깎습니다. <b>측정하고, 예측하고, 연마 시간을 고쳐서</b> 목표를 맞추세요.</p>
-    <p class="evidence">장비 상태는 PHM 2016 CMP 대회의 <b>실제 공장 기록</b>으로 학습한 모델이 만듭니다. 슬러리·회전 속도처럼 기록에서 효과를 확인하지 못한 조건은 레시피 값으로 고정했습니다.</p>`,
-    [['시작하기', 'ok', true]]).then(prepare);
+  syncControls(); renderCharts(null, 0); renderQuests(); renderRuns();
+  $('insights').innerHTML = '<li>먼저 기본 전략(매 장 측정, 보정 100%) 그대로 한 번 돌려 보세요.</li>';
+  help();
 })();

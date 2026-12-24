@@ -1,7 +1,10 @@
-/* CMP expert console: the game layer on top of the wafer-to-wafer tool model (tool-model.js).
+/* CMP expert console: runs an operating strategy over 24 wafers on the wafer-to-wafer tool model (tool-model.js).
  *
- * The student polishes 24 wafers to remove 1,000 nm each, in four chapters. Each wafer: read the prediction,
- * choose a polish time, polish, then measure or not. Ratios from the tool model are turned into nm/min with `base`.
+ * The student does not polish wafer by wafer. They set a strategy (how often to measure, how much to trust the
+ * prediction, what to do after the tool stood still, when to change the pad), run it, and compare runs on the
+ * same tool luck (seed). Ratios from the tool model are turned into nm/min with `base` (display conversion).
+ * The controller in the strategy does not know that the tool rested, as a run-to-run controller in a fab would not:
+ * handling the first wafer after a rest is the student's choice.
  * The browser passes `Tool: window.Lab3DTool`; Node tests pass the required module.
  */
 (function (root, factory) {
@@ -11,138 +14,57 @@
   'use strict';
 
   const C = Object.freeze({
-    base: 270,               // nm/min at ratio 1 (display conversion)
-    target: 1000,            // nm
-    tol: 0.05,
-    total: 24,
-    startTime: 222,          // round(1000 / 270 * 60) s
-    restShare: 0.0276,       // first wafer after a rest, team estimate (+2.76 %); restOffset = restShare * mu
-    startPadUsage: 250,
-    minTime: 150, maxTime: 300,
-    budget4: 2,              // measurements allowed in chapter 4
+    base: 270, target: 1000, tol: 0.05, total: 24,
+    startTime: 222,            // round(1000 / 270 * 60) s: the recipe time
+    restShare: 0.0276,         // first wafer after a rest with no unrecorded wafers between: +2.76 % (team estimate)
+    restCut: 0.973,            // "shorten after a rest" takes 2.7 % off the time
+    startPadUsage: 180,        // pad usage at the start of the day (record max 351)
+    restMinutes: 40,
+    // teaching costs, assumed: what a measurement, a pad change and a dummy wafer cost in points
+    points: { ok: 10, measure: 2, pad: 15, dummy: 5 },
   });
-
-  const CHAPTERS = [
-    { id: 1, title: '같은 레시피, 다른 결과', from: 1, to: 4 },
-    { id: 2, title: '측정하고 보정하기', from: 5, to: 10 },
-    { id: 3, title: '장비 상태 사건', from: 11, to: 18 },
-    { id: 4, title: '측정 줄이기', from: 19, to: 24 },
-  ];
-  const RESTS = { 11: { minutes: 40, reason: '교대 시간' }, 15: { minutes: 60, reason: '정기 점검' } };
-
-  const chapterOf = n => CHAPTERS.find(c => n >= c.from && n <= c.to);
-  const fmt = v => v.toLocaleString('ko-KR');
+  const SCENARIOS = Object.freeze({ low: [13], mid: [7, 16], high: [5, 10, 15, 20] });   // wafers that come after a rest
+  const DEFAULT = Object.freeze({ period: 1, gain: 1, afterRest: 'none', padAt: null, scenario: 'mid' });
   const r1 = v => Math.round(v * 10) / 10;
 
-  function create(options = {}) {
-    const Tool = options.Tool;
-    if (!Tool) throw new Error('LabExpertSim.create needs { Tool } (the Lab3DTool module)');
-    const m = Tool.model;
-    const restOffset = C.restShare * m.mu, padUsageSeen = m.padUsageSeen;
-    const tool = Tool.create({ seed: options.seed, noise: options.noise, padUsage: C.startPadUsage, restOffset });
-    const history = [], events = [];
-    let pending = null, measured4 = 0;
-
-    const result = (mrr, seconds) => {
-      const removal = Math.round(mrr * seconds / 60);
-      return { mrr: r1(mrr), removal, ok: Math.abs(mrr * seconds / 60 - C.target) <= C.target * C.tol };
+  function run(options) {
+    const { Tool, seed = 1, noise } = options, s = { ...DEFAULT, ...options.strategy };
+    const m = Tool.model, seen = m.padUsageSeen;
+    const tool = Tool.create({ seed, noise, padUsage: C.startPadUsage, restOffset: C.restShare * m.mu });
+    const prior = Math.sqrt(m.q / (1 - m.phi * m.phi) + m.r) / m.mu;
+    const rests = SCENARIOS[s.scenario] || [], history = [], events = [];
+    let measures = 0, pads = 0, dummies = 0;
+    for (let n = 1; n <= C.total; n++) {
+      if (s.padAt && tool.status.padUsage / seen >= s.padAt) { tool.replacePad(); pads++; events.push({ n, kind: 'pad' }); }
+      let rested = rests.includes(n);
+      if (rested) events.push({ n, kind: 'rest', minutes: C.restMinutes });
+      if (rested && s.afterRest === 'dummy') { tool.next({ rested: true }); dummies++; rested = false; }   // the dummy takes the first-wafer jump
+      const padIsNew = tool.status.padIsNew;
+      const p = tool.predict(tool.status.wafers + 1, { rested: false, afterPadChange: padIsNew });   // the controller does not know about rests
+      const ratio = p ? p.ratio : 1, low = p ? p.low : 1 - Tool.Z90 * prior, high = p ? p.high : 1 + Tool.Z90 * prior;
+      const recommended = C.target / (ratio * C.base) * 60;
+      let seconds = C.startTime + s.gain * (recommended - C.startTime);
+      if (rested && s.afterRest === 'shorten') seconds *= C.restCut;
+      seconds = Math.round(seconds);
+      const w = tool.next({ rested });
+      const measured = s.period > 0 && n % s.period === 0;
+      if (measured) { tool.observe(w.wafer, w.ratio, { rested: w.rested, afterPadChange: w.afterPadChange }); measures++; }
+      const mrr = w.ratio * C.base, removal = mrr * seconds / 60, base = mrr * C.startTime / 60;
+      history.push({
+        n, seconds, measured, rested, padIsNew: w.afterPadChange, padShare: w.padUsage / seen,
+        prediction: { mrr: r1(ratio * C.base), low: r1(low * C.base), high: r1(high * C.base) },
+        mrr: r1(mrr), removal: Math.round(removal), ok: Math.abs(removal - C.target) <= C.target * C.tol,
+        baseline: { removal: Math.round(base), ok: Math.abs(base - C.target) <= C.target * C.tol },
+      });
+    }
+    const ok = history.filter(h => h.ok).length, P = C.points;
+    const summary = {
+      ok, total: C.total, baselineOk: history.filter(h => h.baseline.ok).length, measures, pads, dummies,
+      restWafers: history.filter(h => h.rested).length, restOk: history.filter(h => h.rested && h.ok).length,
+      score: ok * P.ok - measures * P.measure - pads * P.pad - dummies * P.dummy,
     };
-
-    function current() {
-      const n = history.length + 1;
-      if (n > C.total) return null;
-      const ch = chapterOf(n), rest = RESTS[n] || null, rested = Boolean(rest), padIsNew = tool.status.padIsNew;
-      const p = tool.predict(n, { rested, afterPadChange: padIsNew });
-      let ratio, low, high;
-      if (p) ({ ratio, low, high } = p);
-      else {
-        const sd = Math.sqrt(m.q / (1 - m.phi * m.phi) + m.r) / m.mu;
-        ratio = 1; low = 1 - Tool.Z90 * sd; high = 1 + Tool.Z90 * sd;
-      }
-      const prediction = { mrr: r1(ratio * C.base), low: r1(low * C.base), high: r1(high * C.base) };
-      return {
-        n, chapter: ch.id, chapterTitle: ch.title, rest, rested, padIsNew,
-        timeLocked: ch.id === 1, askGuess: rested, prediction,
-        recommended: Math.round(C.target / prediction.mrr * 60),
-        measureLeft: ch.id === 4 ? C.budget4 - measured4 : null,
-      };
-    }
-
-    function polish(seconds) {
-      if (pending) throw new Error('finish() the current wafer before polishing the next one');
-      const info = current();
-      if (!info) throw new Error('all wafers are done');
-      const s = info.timeLocked ? C.startTime : Math.round(Math.min(C.maxTime, Math.max(C.minTime, Number(seconds) || C.startTime)));
-      if (info.rest) events.push({ n: info.n, kind: 'rest', minutes: info.rest.minutes, reason: info.rest.reason });
-      const w = tool.next({ rested: info.rested });
-      pending = { info, seconds: s, wafer: w };
-      return pending;
-    }
-
-    function coach(rec) {
-      const pad = rec.padUsage > padUsageSeen ? ' 패드 사용량이 실제 기록 범위를 넘었어요(예측 근거 약함).' : '';
-      if (!rec.measured) {
-        const hint = rec.chapter === 4 ? ' 측정 없이 남은 근거는 예측 범위뿐이에요.' : '';
-        return '측정하지 않아 결과를 모릅니다. 실험이 끝나면 공개돼요.' + hint + pad;
-      }
-      const t = rec.truth;
-      if (t.ok) {
-        const why = rec.rested ? '쉬고 난 첫 장이 빨라질 걸 미리 반영했네요.'
-          : rec.chapter >= 2 && rec.seconds !== C.startTime ? '측정값으로 시간을 고친 게 맞았어요.'
-          : '장비 상태가 평소와 비슷했어요.';
-        return `✓ 목표 안(${fmt(t.removal)} nm). ${why}${pad}`;
-      }
-      const dir = t.removal > C.target ? '많이' : '적게';
-      const why = rec.rested ? '쉬고 난 첫 장은 평소보다 빨리 깎여요(실제 기록 +2.8%).'
-        : rec.padIsNew ? '새 패드 첫 장이라 평소와 달랐어요.'
-        : rec.chapter === 1 ? '같은 시간인데도 장비 상태가 매번 달라서 그래요.'
-        : '장비 상태가 예측 범위 끝쪽으로 흔들렸어요. 다음 장은 이 측정값이 반영돼요.';
-      return `⚠ ${fmt(t.removal)} nm, 목표보다 ${dir} 깎였어요. ${why}${pad}`;
-    }
-
-    function finish(measure) {
-      if (!pending) throw new Error('polish() a wafer first');
-      const { info, seconds, wafer: w } = pending;
-      let measured = Boolean(measure);
-      if (info.chapter === 4 && measured4 >= C.budget4) measured = false;
-      if (measured) {
-        if (info.chapter === 4) measured4 += 1;
-        tool.observe(info.n, w.ratio, { rested: w.rested, afterPadChange: w.afterPadChange });
-      }
-      const mrr = w.ratio * C.base, truth = result(mrr, seconds), base = result(mrr, C.startTime);
-      const rec = {
-        n: info.n, chapter: info.chapter, seconds, measured, rested: w.rested, rest: info.rest,
-        padIsNew: w.afterPadChange, padUsage: w.padUsage, prediction: info.prediction,
-        truth, shown: measured ? { ...truth } : null, baseline: { removal: base.removal, ok: base.ok },
-      };
-      rec.coach = coach(rec);
-      history.push(rec);
-      pending = null;
-      return rec;
-    }
-
-    function replacePad() {
-      tool.replacePad();
-      events.push({ n: history.length + 1, kind: 'pad' });
-    }
-
-    function summary() {
-      const meas = history.filter(h => h.measured), un = history.filter(h => !h.measured), ok = l => l.filter(h => h.truth.ok).length;
-      return {
-        measured: meas.length, measuredOk: ok(meas), unmeasured: un.length, unmeasuredOk: ok(un),
-        totalOk: ok(history), baselineOk: history.filter(h => h.baseline.ok).length, total: history.length,
-      };
-    }
-
-    return {
-      C: Object.freeze({ ...C, restOffset, padUsageSeen }), history, events, tool,
-      current, polish, finish, replacePad, summary,
-      get status() {
-        const padUsage = tool.status.padUsage, info = current();
-        return { padUsage, padShare: padUsage / padUsageSeen, beyondRecord: padUsage > padUsageSeen, done: !info, chapter: info ? info.chapter : 4 };
-      },
-    };
+    return { strategy: s, seed, history, events, summary };
   }
 
-  return Object.freeze({ C, CHAPTERS, create });
+  return Object.freeze({ C, SCENARIOS, DEFAULT, run });
 });
