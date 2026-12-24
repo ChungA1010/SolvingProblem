@@ -70,7 +70,7 @@
       wafers += 1;
       const out = { wafer: wafers, ratio: Math.max(RATIO_FLOOR, mrr / MODEL.mu), level, offset, wear, noise, rested, afterPadChange, padUsage,
         predicted: predict(wafers, { rested, afterPadChange }) };
-      padUsage += MODEL.padStep; padIsNew = false;
+      padUsage += context.padStep ?? MODEL.padStep; padIsNew = false;   // `padStep`: usage this wafer adds (it grows with polish time)
       return out;
     }
 

@@ -82,7 +82,7 @@
         const a = (v.zone[0] - v.min) / (v.max - v.min) * 100, b = (v.zone[1] - v.min) / (v.max - v.min) * 100;
         input.style.background = `linear-gradient(90deg, #fed7aa ${a}%, #bfdbfe ${a}%, #bfdbfe ${b}%, #fed7aa ${b}%)`;
       } else input.style.background = '#bfdbfe';
-      input.addEventListener('input', () => { strategy[v.key] = uiOf(v)(Number(input.value)); syncVar(v); });
+      input.addEventListener('input', () => { strategy[v.key] = uiOf(v)(Number(input.value)); syncVar(v); if (v.key === 'padStart' && !playing) renderParts(null, null); });
       box.querySelector('[data-check]')?.addEventListener('change', e => { strategy[v.check.key] = e.target.checked; });
     }
   }
@@ -125,6 +125,23 @@
       series: [{ kind: 'line', color: 'blue', data: H.map(h => ({ x: h.n, y: h.seconds })) }, { kind: 'points', color: 'blue', data: H.map(h => ({ x: h.n, y: h.seconds })) }] });
   }
 
+  // ---------- consumables and counters ----------
+  function renderParts(h, r) {
+    const st = r ? r.strategy : strategy;
+    const pad = h ? h.padAfter : st.padStart, cond = h ? h.condShare : C.condStart, pads = h ? h.pads : 0;
+    const card = (name, share, seen, extra) => {
+      const left = Math.max(0, 100 - share * 100);
+      const [color, state] = left <= 10 ? ['#c43838', '교체 권장'] : left <= 25 ? ['#ab6800', '교체 준비'] : ['#008260', '정상'];
+      return `<div class="part" style="--life:${color}"><div class="top"><b>${name}</b><strong>${Math.round(left)}%</strong><em>${state}</em></div>
+        <div class="track"><i style="width:${left}%"></i></div><small>사용 ${Math.round(share * seen)} / ${seen} (기록 최대)${extra}</small></div>`;
+    };
+    $('parts').innerHTML = card('패드', pad, 351, ` · 교체 ${pads}회`) + card('컨디셔너', cond, Math.round(C.condSeen), '');
+  }
+  function renderCounts(H) {
+    const m = H.filter(h => h.measured), ok = m.filter(h => h.ok).length;
+    $('counts').textContent = `규격 내 ${ok} · 규격 외 ${m.length - ok} · 미확인 ${H.length - m.length} ｜ 계측 ${m.length} / ${H.length}`;
+  }
+
   // ---------- what the run says ----------
   function insights(r, prev) {
     const s = r.summary, st = r.strategy, out = [];
@@ -132,7 +149,7 @@
     if (prev) { const d = s.score - prev.summary.score; out.push(`직전 전략(#${runs.length - 1})보다 점수 ${d >= 0 ? '+' : ''}${d}, 목표 안 ${s.ok - prev.summary.ok >= 0 ? '+' : ''}${s.ok - prev.summary.ok}장.`); }
     if (s.restWafers) out.push(`휴지 직후 ${s.restWafers}장 중 ${s.restOk}장 목표 안.` + (!st.restCut && s.restOk < s.restWafers ? ' 쉬고 난 첫 장은 빨리 깎이는데 제어기는 이걸 모릅니다. "휴지 후 첫 장 시간 단축"을 써 보세요.' : ''));
     else if (st.dummy && s.dummies) out.push(`더미 웨이퍼 ${s.dummies}장이 휴지 직후의 빠른 첫 장을 대신 깎았습니다. 제품 손실은 없지만 비용(−${s.dummies * C.points.dummy}점)이 들었습니다.`);
-    if (st.pressure > C.pRef || st.pressure < C.pLow) out.push(`압력 ${st.pressure}은 기록 범위(251~270) 밖입니다. 실제 반응을 Preston 식으로 가정했는데 모델은 데이터 계수(0.68)를 계속 써서 예측이 빗나갑니다. ` + (st.period > 0 && st.period <= 2 ? '자주 측정해서 모델이 그 차이를 따라잡았습니다.' : '측정이 드물면 그 차이를 바로잡지 못합니다.') + ` 연마 시간은 ${s.minutes}분.`);
+    if (st.pressure > C.pRef || st.pressure < C.pLow) out.push(`압력 ${st.pressure}은 기록 범위(251~270) 밖입니다. 실제 반응을 Preston 식으로 가정했는데 모델은 데이터 계수(0.68)를 계속 써서 예측이 빗나갑니다. ` + (st.period > 0 && st.period <= 2 ? '자주 측정해서 모델이 그 차이를 따라잡았습니다.' : '측정이 드물면 그 차이를 바로잡지 못합니다.') + ` 연마 시간은 ${s.minutes}분.` + (st.pressure > C.pRef ? ' 연마 시간이 줄어든 만큼 패드와 컨디셔너도 덜 닳았습니다(소모품 관리).' : ''));
     if (st.gain > 1) out.push('보정 강도가 100%를 넘으면 예측보다 더 세게 고쳐서, 흔들림을 오히려 키웁니다.');
     if (st.restCut > 0.045) out.push(`휴지 후 ${Math.round(st.restCut * 1000) / 10}% 단축은 기록의 효과(+2.8%)보다 커서 오히려 덜 깎일 수 있습니다.`);
     if (st.rests && st.restMinutes < 9) out.push('8분 이하 휴지는 기록상 첫 장 효과가 없습니다. 이때 단축하거나 더미를 쓰면 손해입니다.');
@@ -140,7 +157,7 @@
     if (st.period === 0) out.push('측정을 안 하면 모델이 장비 상태를 전혀 따라가지 못합니다. 예측이 계속 평균값(270)에 머무는 걸 MRR 그래프에서 보세요.');
     else if (st.period >= 3 && st.pressure >= C.pLow && st.pressure <= C.pRef) out.push(`측정을 ${s.measures}회로 줄여 비용은 아꼈지만, 측정 사이에는 예측 범위(파란 띠)가 넓어집니다.`);
     else if (st.period === 1 && st.pressure >= C.pLow && st.pressure <= C.pRef) out.push(`매 장 측정하면 가장 정확하지만 측정 비용이 −${s.measures * C.points.measure}점입니다. 2~3장마다로 줄이면 어떨까요?`);
-    if (s.pads) out.push(`패드를 ${s.pads}번 바꿨습니다. 실제 기록에서 이 정도 사용량의 마모 효과는 작아서, 일찍 바꾸면 비용(−${s.pads * C.points.pad}점)이 더 클 수 있습니다.`);
+    if (s.pads) out.push(`패드를 ${s.pads}번 바꿨습니다. 실제 기록에서 하루 동안의 마모 효과는 작아서, 교체 비용(−${s.pads * C.points.pad}점)이 이득보다 클 수 있습니다. 반대로 기록 최대치를 넘겨 쓰면 근거 없는 구간에 들어갑니다.`);
     if (st.gain === 0 && st.period > 0) out.push('보정 0%면 측정해도 연마 시간을 안 고칩니다. 측정 비용만 들고 효과가 없습니다.');
     $('insights').innerHTML = out.map(t => `<li>${t}</li>`).join('');
   }
@@ -159,7 +176,7 @@
   }
   $('runs').addEventListener('click', e => {
     const i = Number(e.target.closest('tr[data-i]')?.dataset.i); if (playing || Number.isNaN(i)) return;
-    const r = runs[i]; renderCharts(r, 24); insights(r, runs[i - 1]); renderRuns(i); $('run-name').innerHTML = `#${i + 1} ${describe(r.strategy)}`;
+    const r = runs[i]; renderCharts(r, 24); renderParts(r.history[23], r); renderCounts(r.history); insights(r, runs[i - 1]); renderRuns(i); $('run-name').innerHTML = `#${i + 1} ${describe(r.strategy)}`;
   });
 
   // ---------- running a strategy ----------
@@ -175,7 +192,7 @@
       look.polishing = false; look.gapGoal = T;
       if (h.measured) { look.where = 'stage'; scene?.startMeasuring(Math.max(0.2, step / 1000)); }
       else look.where = 'pedestal';
-      renderCharts(r, h.n);
+      renderCharts(r, h.n); renderParts(h, r); renderCounts(r.history.slice(0, h.n));
       await wait(step * 0.6);
     }
     tag(''); look.where = 'pedestal'; look.id = 0;
@@ -219,14 +236,14 @@
   $('run').addEventListener('click', runNow);
   $('help').addEventListener('click', help);
   $('reseed').addEventListener('click', () => {
-    if (playing) return; seed = (seed * 7919 + 13) % 100000 + 1; runs = []; renderRuns(); renderCharts(null, 0);
+    if (playing) return; seed = (seed * 7919 + 13) % 100000 + 1; runs = []; renderRuns(); renderCharts(null, 0); renderParts(null, null); renderCounts([]);
     $('insights').innerHTML = '<li>장비 상태를 바꿨습니다(다른 날의 장비). 같은 전략도 결과가 달라질 수 있어요. 그래서 전략은 같은 장비 상태에서 비교해야 공정합니다.</li>'; $('run-name').textContent = '아직 돌린 전략이 없습니다';
   });
   $('speed').addEventListener('click', e => {
     const b = e.target.closest('button[data-speed]'); if (!b) return;
     speed = Number(b.dataset.speed); $('speed').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   });
-  buildVars(); syncControls(); renderCharts(null, 0); renderQuests(); renderRuns();
+  buildVars(); syncControls(); renderCharts(null, 0); renderParts(null, null); renderQuests(); renderRuns();
   $('insights').innerHTML = '<li>먼저 기본 전략(매 장 측정, 보정 100%) 그대로 한 번 돌려 보세요.</li>';
   help();
 })();

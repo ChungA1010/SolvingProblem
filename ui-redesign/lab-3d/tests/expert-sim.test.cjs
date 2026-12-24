@@ -60,3 +60,11 @@ test('the pad is changed at the chosen share; usage past the record is flagged',
 test('the same seed gives the same tool luck', () => {
   assert.deepEqual(run({ period: 3, gain: 0.7, pressure: 300 }).history, run({ period: 3, gain: 0.7, pressure: 300 }).history);
 });
+
+test('pad and conditioner wear with polish time: a higher pressure polishes shorter and wears the pad less', () => {
+  const base = run({}, 1, false), fast = run({ pressure: 320 }, 1, false), last = r => r.history[23];
+  assert.ok(last(fast).padAfter < last(base).padAfter && last(fast).condShare < last(base).condShare);
+  // recipe time: 24 wafers add 24 x padStep of usage
+  const share = Tool.model.padStep * 24 / Tool.model.padUsageSeen;
+  assert.ok(Math.abs(last(run({ gain: 0 }, 1, false)).padAfter - (S.DEFAULT.padStart + share)) < 1e-9);
+});

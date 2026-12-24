@@ -120,3 +120,17 @@ main { flex: 1 1 0; min-height: 0; grid-template-columns: minmax(300px, 340px) m
 .run-row { position: sticky; bottom: -12px; background: var(--panel); padding: 10px 0 4px; margin-bottom: -4px; }
 #run-name { font-size: 12.5px; text-align: right; }
 .runs th, .runs td { white-space: nowrap; }
+.fixed { margin-top: 8px; font-size: 12.5px; }
+.fixed summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+.fixed p { margin-top: 4px; }
+#supplies { flex: 0 0 auto; padding: 10px 14px; }
+.parts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.part { background: #f6f9fd; border-radius: 10px; padding: 8px 10px; --life: #008260; }
+.part .top { display: flex; align-items: baseline; gap: 6px; }
+.part .top strong { font-size: 20px; color: var(--life); }
+.part .top em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--life); }
+.part .track { height: 6px; background: #dfe6ee; border-radius: 6px; overflow: hidden; margin: 5px 0; }
+.part .track i { display: block; height: 100%; background: var(--life); transition: width .2s; }
+.part small { font-size: 11px; color: var(--muted); }
+#supplies .note { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+.col-right .stage canvas { height: 180px; }

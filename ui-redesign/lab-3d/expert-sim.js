@@ -6,7 +6,8 @@
  *
  * What comes from the record and what is assumed:
  * - wafer-to-wafer tool state, pad wear, new-pad first wafer: tool-model.js (PHM 2016, A456). Pad usage beyond the
- *   record (share > 1) continues the same linear wear: an extrapolation.
+ *   record (share > 1) continues the same linear wear: an extrapolation. Pad and conditioner usage grow with polish
+ *   time (in the record the pad counter rises while a wafer polishes); the conditioner is shown, not modelled.
  * - first wafer after a rest of more than 500 s: +2.76 % (team estimate); shorter rests: no effect; longer rests do not
  *   make it bigger (the record shows no growth).
  * - pressure: inside the record (251-270) MRR follows (P/270)^0.682, the team's coefficient. Outside, the true response
@@ -25,6 +26,7 @@
     startTime: 222,            // round(1000 / 270 * 60) s: the recipe time at the recipe pressure
     restShare: 0.0276, restMinMinutes: 500 / 60,
     pRef: 270, pLow: 251, sP: 0.682, alphaOut: 1,   // pressure: record range and coefficients
+    condSeen: 771.5, condStep: 0.7407, condStart: 0.8,   // conditioner (dresser) usage: record max, usage a wafer adds (median), start of the day
     // teaching costs, assumed
     points: { ok: 10, measure: 2, pad: 15, dummy: 5, perMinutes: 2 },   // -1 point for every 2 minutes of polishing
   });
@@ -45,13 +47,14 @@
     const prior = Math.sqrt(m.q / (1 - m.phi * m.phi) + m.r) / m.mu;
     const assumed = modelFactor(s.pressure), actual = trueFactor(s.pressure);
     const effective = s.restMinutes >= C.restMinMinutes, rests = restsAt(s.rests), history = [], events = [];
-    let measures = 0, pads = 0, dummies = 0, seconds_total = 0;
+    let measures = 0, pads = 0, dummies = 0, seconds_total = 0, cond = C.condStart * C.condSeen;
+    const use = seconds => ({ padStep: m.padStep * seconds / C.startTime, cond: C.condStep * seconds / C.startTime });
     for (let n = 1; n <= C.total; n++) {
       if (s.padAt && tool.status.padUsage / seen >= s.padAt) { tool.replacePad(); pads++; events.push({ n, kind: 'pad' }); }
       const restHere = rests.includes(n);
       let rested = restHere && effective;
       if (restHere) events.push({ n, kind: 'rest', minutes: s.restMinutes });
-      if (restHere && s.dummy) { tool.next({ rested }); dummies++; rested = false; }   // the dummy takes the first-wafer jump
+      if (restHere && s.dummy) { tool.next({ rested, padStep: use(C.startTime).padStep }); cond += use(C.startTime).cond; dummies++; rested = false; }   // the dummy takes the first-wafer jump
       const padIsNew = tool.status.padIsNew;
       const p = tool.predict(tool.status.wafers + 1, { rested: false, afterPadChange: padIsNew });
       const ratio = (p ? p.ratio : 1) * assumed, low = (p ? p.low : 1 - Tool.Z90 * prior) * assumed, high = (p ? p.high : 1 + Tool.Z90 * prior) * assumed;
@@ -59,14 +62,14 @@
       let seconds = recipe + s.gain * (recommended - recipe);
       if (restHere) seconds *= 1 - s.restCut;
       seconds = Math.max(60, Math.round(seconds));
-      const w = tool.next({ rested });
+      const w = tool.next({ rested, padStep: use(seconds).padStep }); cond += use(seconds).cond;
       const measured = s.period > 0 && n % s.period === 0;
       const total = w.ratio * actual;                                    // what the wafer really sees
       if (measured) { tool.observe(w.wafer, total / assumed, { rested: w.rested, afterPadChange: w.afterPadChange }); measures++; }
       const mrr = total * C.base, removal = mrr * seconds / 60, base = mrr * recipe / 60;
       seconds_total += seconds;
       history.push({
-        n, seconds, measured, rested, restHere, padIsNew: w.afterPadChange, padShare: w.padUsage / seen,
+        n, seconds, measured, rested, restHere, padIsNew: w.afterPadChange, padShare: w.padUsage / seen, padAfter: tool.status.padUsage / seen, condShare: cond / C.condSeen, pads,
         prediction: { mrr: r1(ratio * C.base), low: r1(low * C.base), high: r1(high * C.base) },
         mrr: r1(mrr), removal: Math.round(removal), ok: Math.abs(removal - C.target) <= C.target * C.tol,
         baseline: { removal: Math.round(base), ok: Math.abs(base - C.target) <= C.target * C.tol },
