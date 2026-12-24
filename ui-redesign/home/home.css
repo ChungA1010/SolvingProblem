@@ -25,6 +25,7 @@
 .home-tabs a { padding: 5px 0 4px; border-bottom: 2px solid transparent; font-size: 14.5px; font-weight: 650; color: var(--quiet); text-decoration: none; }
 .home-tabs a[aria-current="page"] { border-bottom-color: var(--ink); color: var(--ink); }
 .home-tabs a:hover, .home-tabs a:focus-visible { color: var(--ink); }
+.home-brand:focus-visible, .home-tabs a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .home-thesis { margin: 0; font-size: 14.5px; font-weight: 500; color: var(--ink-soft); word-break: keep-all; }   /* the one line that says what CMP is */
 
 /* Two rows shared by both doors (picture, caption), so the pictures end and the captions start on the same line. */
