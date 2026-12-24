@@ -56,6 +56,9 @@
     { group: 'plan', key: 'padAt', label: '패드 교체 기준', min: 30, max: NOPAD, step: 10, ui: v => v >= NOPAD ? null : v / 100, back: v => v == null ? NOPAD : v * 100,
       show: v => v >= NOPAD ? '교체 안 함' : `사용량 ${v}%`, zone: [30, 100], inText: '기록에서 쓴 패드 사용량 안', out: '100% 초과: 기록보다 오래 씀, 마모는 직선으로 외삽',
       why: '패드는 쓸수록 조금씩 느려지고, 새 패드 첫 장은 약 1.4% 빨랐습니다(실제 기록). 100% = 기록에서 가장 오래 쓴 패드. 교체 1회 = −15점.' },
+    { group: 'plan', key: 'condAt', label: '컨디셔너 교체 기준', min: 30, max: NOPAD, step: 10, ui: v => v >= NOPAD ? null : v / 100, back: v => v == null ? NOPAD : v * 100,
+      show: v => v >= NOPAD ? '교체 안 함' : `사용량 ${v}%`, zone: [30, 100], inText: '기록에서 쓴 컨디셔너 사용량 안', out: '100% 초과: 기록보다 오래 씀, 마모는 같은 식으로 외삽',
+      why: '컨디셔너는 패드 표면을 다듬어 MRR을 유지합니다. 실제 기록 계수로 수명 전체(약 770)를 쓰면 MRR이 약 13% 떨어지고, 새것으로 바꾸면 다시 뜁니다. 교체 1회 = −15점.' },
     { group: 'plan', key: 'pressure', label: '연마 압력', min: 200, max: 340, step: 1, show: v => `${v} (기록 단위)`,
       zone: [251, 270], inText: '기록 범위 251~270: 데이터 계수(압력 1% → MRR 0.68%)', out: '기록 밖: Preston 식(압력 ∝ MRR)으로 외삽. 모델은 0.68을 계속 쓰므로 예측이 빗나감',
       why: '압력을 올리면 빨리 깎여 연마 시간이 줄어듭니다(2분마다 +1점). 하지만 기록 밖에서는 모델에 근거가 없습니다. 측정이 그 차이를 잡아 줄 수 있을까요?' },
@@ -65,6 +68,8 @@
       why: '실제 기록에서 효과는 500초(약 8분)를 넘을 때 나타났고, 더 오래 쉰다고 커지지는 않았습니다.' },
     { group: 'day', key: 'padStart', label: '시작할 때 패드 사용량', min: 0, max: 120, step: 5, ui: v => v / 100, back: v => v * 100, show: v => `${v}%`,
       zone: [0, 100], inText: '기록 범위 안', out: '100% 초과: 기록보다 오래 쓴 패드(외삽)', why: '하루 24장이면 사용량이 약 40%p 늘어납니다.' },
+    { group: 'day', key: 'condStart', label: '시작할 때 컨디셔너 사용량', min: 0, max: 120, step: 5, ui: v => v / 100, back: v => v * 100, show: v => `${v}%`,
+      zone: [0, 100], inText: '기록 범위 안', out: '100% 초과: 기록보다 오래 쓴 컨디셔너(외삽)', why: '하루 24장이면 사용량이 약 2~3%p 늘어납니다. 컨디셔너는 패드보다 훨씬 오래 씁니다.' },
   ];
   const uiOf = v => x => (v.ui ? v.ui(x) : x), valueOf = v => (v.back ? v.back(strategy[v.key]) : strategy[v.key]);
   function buildVars() {
@@ -82,7 +87,7 @@
         const a = (v.zone[0] - v.min) / (v.max - v.min) * 100, b = (v.zone[1] - v.min) / (v.max - v.min) * 100;
         input.style.background = `linear-gradient(90deg, #fed7aa ${a}%, #bfdbfe ${a}%, #bfdbfe ${b}%, #fed7aa ${b}%)`;
       } else input.style.background = '#bfdbfe';
-      input.addEventListener('input', () => { strategy[v.key] = uiOf(v)(Number(input.value)); syncVar(v); if (v.key === 'padStart' && !playing) renderParts(null, null); });
+      input.addEventListener('input', () => { strategy[v.key] = uiOf(v)(Number(input.value)); syncVar(v); if ((v.key === 'padStart' || v.key === 'condStart') && !playing) renderParts(null, null); });
       box.querySelector('[data-check]')?.addEventListener('change', e => { strategy[v.check.key] = e.target.checked; });
     }
   }
@@ -96,13 +101,13 @@
   const syncControls = () => VARS.forEach(syncVar);
   const describe = s => {
     const show = key => { const v = VARS.find(x => x.key === key); return v.show(v.back ? v.back(s[key]) : s[key]); };
-    return `${show('period')} · 보정 ${show('gain')} · 휴지 ${show('restCut')}${s.dummy ? '+더미' : ''} · 패드 ${show('padAt')} · 압력 ${s.pressure}` +
-      ` <span class="muted">| 휴지 ${s.rests}번×${s.restMinutes}분, 시작 패드 ${Math.round(s.padStart * 100)}%</span>`;
+    return `${show('period')} · 보정 ${show('gain')} · 휴지 ${show('restCut')}${s.dummy ? '+더미' : ''} · 패드 ${show('padAt')} · 컨디셔너 ${show('condAt')} · 압력 ${s.pressure}` +
+      ` <span class="muted">| 휴지 ${s.rests}번×${s.restMinutes}분, 시작 패드 ${Math.round(s.padStart * 100)}%, 컨디셔너 ${Math.round(s.condStart * 100)}%</span>`;
   };
 
   // ---------- charts ----------
   function renderCharts(r, upto) {
-    const H = r ? r.history.slice(0, upto) : [], ev = r ? r.events.filter(e => e.n <= upto).map(e => ({ x: e.n, kind: e.kind, label: e.kind === 'pad' ? '패드' : '휴지' })) : [];
+    const H = r ? r.history.slice(0, upto) : [], ev = r ? r.events.filter(e => e.n <= upto).map(e => ({ x: e.n, kind: e.kind, label: e.kind === 'pad' ? '패드' : e.kind === 'cond' ? '컨디셔너' : '휴지' })) : [];
     const ref = r ? C.startTime / Sim.modelFactor(r.strategy.pressure) : C.startTime;
     Charts.render($('c-removal'), {
       xMax: 24, yMin: Math.min(850, Math.floor((Math.min(...H.map(h => h.removal)) - 30) / 50) * 50), yMax: Math.max(1150, Math.ceil((Math.max(...H.map(h => h.removal)) + 30) / 50) * 50), yLabel: 'nm', band: { lo, hi }, refLine: C.target, events: ev,
@@ -128,14 +133,14 @@
   // ---------- consumables and counters ----------
   function renderParts(h, r) {
     const st = r ? r.strategy : strategy;
-    const pad = h ? h.padAfter : st.padStart, cond = h ? h.condShare : C.condStart, pads = h ? h.pads : 0;
+    const pad = h ? h.padAfter : st.padStart, cond = h ? h.condShare : st.condStart, pads = h ? h.pads : 0, conds = h ? h.conds : 0;
     const card = (name, share, seen, extra) => {
       const left = Math.max(0, 100 - share * 100);
       const [color, state] = left <= 10 ? ['#c43838', '교체 권장'] : left <= 25 ? ['#ab6800', '교체 준비'] : ['#008260', '정상'];
       return `<div class="part" style="--life:${color}"><div class="top"><b>${name}</b><strong>${Math.round(left)}%</strong><em>${state}</em></div>
         <div class="track"><i style="width:${left}%"></i></div><small>사용 ${Math.round(share * seen)} / ${seen} (기록 최대)${extra}</small></div>`;
     };
-    $('parts').innerHTML = card('패드', pad, 351, ` · 교체 ${pads}회`) + card('컨디셔너', cond, Math.round(C.condSeen), '');
+    $('parts').innerHTML = card('패드', pad, 351, ` · 교체 ${pads}회`) + card('컨디셔너', cond, Math.round(C.condSeen), ` · 교체 ${conds}회`);
   }
   function renderCounts(H) {
     const m = H.filter(h => h.measured), ok = m.filter(h => h.ok).length;
@@ -158,6 +163,8 @@
     else if (st.period >= 3 && st.pressure >= C.pLow && st.pressure <= C.pRef) out.push(`측정을 ${s.measures}회로 줄여 비용은 아꼈지만, 측정 사이에는 예측 범위(파란 띠)가 넓어집니다.`);
     else if (st.period === 1 && st.pressure >= C.pLow && st.pressure <= C.pRef) out.push(`매 장 측정하면 가장 정확하지만 측정 비용이 −${s.measures * C.points.measure}점입니다. 2~3장마다로 줄이면 어떨까요?`);
     if (s.pads) out.push(`패드를 ${s.pads}번 바꿨습니다. 실제 기록에서 하루 동안의 마모 효과는 작아서, 교체 비용(−${s.pads * C.points.pad}점)이 이득보다 클 수 있습니다. 반대로 기록 최대치를 넘겨 쓰면 근거 없는 구간에 들어갑니다.`);
+    if (s.conds) { const n = r.events.find(e => e.kind === 'cond').n, before = r.history[n - 2], after = r.history[n - 1];
+      out.push(`컨디셔너를 ${s.conds}번 바꿨습니다(−${s.conds * C.points.cond}점). 새 컨디셔너는 패드를 더 거칠게 다듬어 MRR이 뛰었습니다` + (before ? `(${before.mrr} → ${after.mrr} nm/min)` : '') + '. 실제 기록 계수로는 컨디셔너 수명 전체에서 약 13% 차이입니다. 제어기는 교체를 모르니, 교체 직후에 측정해야 따라잡습니다.'); }
     if (st.gain === 0 && st.period > 0) out.push('보정 0%면 측정해도 연마 시간을 안 고칩니다. 측정 비용만 들고 효과가 없습니다.');
     $('insights').innerHTML = out.map(t => `<li>${t}</li>`).join('');
   }
@@ -170,7 +177,7 @@
   ];
   function renderQuests() { $('quests').innerHTML = QUESTS.map(([t], i) => `<li data-done="${done.has(i)}">${done.has(i) ? '✓' : '○'} ${t}</li>`).join(''); }
   function renderRuns(active) {
-    $('runs').innerHTML = runs.length ? runs.map((r, i) => `<tr data-i="${i}" ${i === active ? 'class="active"' : ''} title="${describe(r.strategy).replace(/<[^>]+>/g, '')}"><td>#${i + 1}</td><td>${r.summary.ok}/24</td><td>${r.summary.measures}회</td><td>${r.summary.pads + r.summary.dummies}</td><td>${r.summary.minutes}분</td><td><b>${r.summary.score}</b></td></tr>`).join('')
+    $('runs').innerHTML = runs.length ? runs.map((r, i) => `<tr data-i="${i}" ${i === active ? 'class="active"' : ''} title="${describe(r.strategy).replace(/<[^>]+>/g, '')}"><td>#${i + 1}</td><td>${r.summary.ok}/24</td><td>${r.summary.measures}회</td><td>${r.summary.pads + r.summary.conds + r.summary.dummies}</td><td>${r.summary.minutes}분</td><td><b>${r.summary.score}</b></td></tr>`).join('')
       : '<tr><td colspan="6" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr>';
     $('best').textContent = runs.length ? `최고 점수 ${Math.max(...runs.map(r => r.summary.score))}` : '최고 점수 —';
   }
@@ -185,6 +192,7 @@
     for (const h of r.history) {
       const e = r.events.filter(x => x.n === h.n);
       if (e.some(x => x.kind === 'rest')) { look.platen = 0; tag(`⏸ 휴지 ${r.strategy.restMinutes}분`); await wait(step * 2.5); look.platen = 30; }
+      if (e.some(x => x.kind === 'cond')) { look.platen = 0; look.cond = true; tag('컨디셔너 교체'); await wait(step * 2.5); look.cond = false; look.platen = 30; }
       if (e.some(x => x.kind === 'pad')) { look.platen = 0; look.cond = true; tag('패드 교체'); await wait(step * 2.5); look.cond = false; look.platen = 30; }
       if (h.restHere && r.strategy.dummy) { tag('더미 웨이퍼'); await wait(step); }
       look.id = h.n; look.where = 'head'; look.gapGoal = 0; look.polishing = true; tag(`웨이퍼 ${h.n} · ${h.seconds}초`);

@@ -68,3 +68,11 @@ test('pad and conditioner wear with polish time: a higher pressure polishes shor
   const share = Tool.model.padStep * 24 / Tool.model.padUsageSeen;
   assert.ok(Math.abs(last(run({ gain: 0 }, 1, false)).padAfter - (S.DEFAULT.padStart + share)) < 1e-9);
 });
+
+test('changing the conditioner lifts MRR by the record coefficient, and costs points', () => {
+  const keep = run({ gain: 0, condStart: 0.9 }, 1, false), swap = run({ gain: 0, condStart: 0.9, condAt: 0.9 }, 1, false);
+  assert.equal(swap.summary.conds, 1); assert.equal(swap.events.find(e => e.kind === 'cond').n, 1);
+  // the first wafer starts on a new conditioner instead of one at 90 % of 771.5
+  near(swap.history[0].mrr / keep.history[0].mrr, Math.exp(S.C.lamD * 0.9 * S.C.condSeen / 100), 0.002, 'MRR lift');
+  assert.equal(swap.summary.score - keep.summary.score, (swap.summary.ok - keep.summary.ok) * S.C.points.ok - S.C.points.cond - Math.round(swap.summary.minutes / 2) + Math.round(keep.summary.minutes / 2));
+});
