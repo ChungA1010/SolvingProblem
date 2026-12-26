@@ -94,7 +94,7 @@
     $('scenarios').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b && !playing) setScenario(b.dataset.id); });
     for (const g of ['plan', 'day']) $(`vars-${g}`).innerHTML = VARS.filter(v => v.group === g).map(v => `
       <div class="var" data-key="${v.key}">
-        <div class="var-head"><b>${v.label}${NOTES[v.note || v.key] ? ` <button type="button" class="info" data-note="${v.note || v.key}" aria-label="${v.label} 현장 노트">i</button>` : ''}</b><output></output></div>
+        <div class="var-head"><b>${v.label}</b><output></output></div>
         <input type="range" min="${v.min}" max="${v.max}" step="${v.step}" aria-label="${v.label}">
         ${v.zone ? '<div class="zone"></div>' : ''}
         ${v.check ? `<label class="check"><input type="checkbox" data-check="${v.check.key}">${v.check.label}</label>` : ''}
@@ -331,9 +331,13 @@
   const noteSeen = new Set((() => { try { return JSON.parse(localStorage.getItem('expert-notes') || '[]'); } catch (e) { return []; } })());
   function showNote(key) {
     const [title, pic, fab, lab] = NOTES[key];
-    return card(`<p class="kicker">현장 노트</p><h3>${title}</h3><div class="note-pic">${PIC[pic]}</div>
+    const body = `<p class="kicker">현장 노트</p><div class="notebook"><nav>${Object.entries(NOTES).map(([k, n]) => `<button type="button" data-note="${k}" aria-pressed="${k === key}">${n[0]}</button>`).join('')}</nav>
+      <article><h3>${title}</h3><div class="note-pic">${PIC[pic]}</div>
       <p class="note-head">실제 공장</p><ul>${fab.map(t => `<li>${t}</li>`).join('')}</ul>
-      <p class="note-head">이 실험실</p><ul>${lab.map(t => `<li>${t}</li>`).join('')}</ul>`, [['확인', 'ok', true]]);
+      <p class="note-head">이 실험실</p><ul>${lab.map(t => `<li>${t}</li>`).join('')}</ul></article></div>`;
+    if ($('card').open && $('card-body').querySelector('.notebook')) { $('card-body').innerHTML = body; return; }
+    if ($('card').open) $('card').close('skip');
+    return card(body, [['닫기', 'ok', true]]);
   }
   function firstNote(key) {
     if (!NOTES[key] || noteSeen.has(key) || playing || $('card').open) return;

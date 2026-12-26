@@ -137,7 +137,6 @@ main { flex: 1 1 0; min-height: 0; grid-template-columns: minmax(300px, 340px) m
 .seg.scn { flex-wrap: wrap; margin: 4px 0 6px; }
 .seg.scn button { font-size: 12px; padding: 4px 8px; }
 .part small br + * {}
-.var-head .info { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--brand); background: var(--panel); color: var(--brand); font-size: 11px; font-weight: 700; line-height: 1; padding: 0; margin-left: 4px; vertical-align: 1px; }
 .note-pic { background: #f6f9fd; border-radius: 12px; padding: 8px; margin-bottom: 8px; text-align: center; }
 .note-pic svg { width: 180px; height: 105px; }
 .note-head { font-weight: 700; color: var(--brand); margin: 6px 0 2px; }
@@ -174,3 +173,10 @@ dialog#compare h4 { font-size: 14px; margin: 14px 0 6px; }
 .rep-tips td { padding: 4px 16px 4px 0; border-bottom: 1px solid var(--line); }
 .rep-tips { width: auto; }
 .rep-tips td.plus { color: #167653; font-weight: 700; } .rep-tips td.minus { color: var(--bad); font-weight: 700; }
+dialog#card:has(.notebook) { max-width: 680px; }
+.notebook { display: grid; grid-template-columns: 130px 1fr; gap: 16px; }
+.notebook nav { display: grid; align-content: start; gap: 2px; border-right: 1px solid var(--line); padding-right: 10px; }
+.notebook nav button { text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 8px; color: var(--muted); font-weight: 600; }
+.notebook nav button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand); }
+.notebook article h3 { margin-top: 0; }
+@media (max-width: 600px) { .notebook { grid-template-columns: 1fr; } .notebook nav { display: flex; flex-wrap: wrap; border: 0; padding: 0; } }
