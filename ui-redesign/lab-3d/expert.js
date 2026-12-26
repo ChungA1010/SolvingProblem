@@ -52,7 +52,7 @@
     { group: 'plan', key: 'restCut', label: '휴지 후 첫 장 시간 단축', min: 0, max: 10, step: 0.5, ui: v => v / 100, back: v => v * 100, show: v => v === 0 ? '그대로' : `${v}% 단축`,
       zone: [0, 10], inText: '실제 기록: 쉬고 난 첫 장 평균 +2.8%',
       why: '8분 넘게 쉰 뒤 첫 장은 평균 2.8% 빨리 깎였고 둘째 장부터 평소로 돌아왔습니다(실제 기록 71장). 공장의 보정 제어기는 쉬었다는 걸 모릅니다.',
-      check: { key: 'dummy', label: '휴지 뒤 더미 웨이퍼를 먼저 깎기 (1장 = −5점)' } },
+      check: { key: 'dummy', label: '휴지 뒤 더미 웨이퍼를 먼저 깎기 (웨이퍼와 연마 시간이 더 듦)' } },
     { group: 'plan', key: 'padAt', label: '패드 교체 기준', min: 30, max: NOPAD, step: 10, ui: v => v >= NOPAD ? null : v / 100, back: v => v == null ? NOPAD : v * 100,
       show: v => v >= NOPAD ? '교체 안 함' : `사용량 ${v}%`, zone: [30, 100], inText: '기록에서 쓴 패드 사용량 안', out: '100% 초과: 기록보다 오래 씀, 마모는 직선으로 외삽',
       why: '패드는 쓸수록 조금씩 느려지고, 새 패드 첫 장은 약 1.4% 빨랐습니다(실제 기록). 100% = 기록에서 가장 오래 쓴 패드로, 학습 데이터에 빠진 웨이퍼까지 치면 약 120~240장 분량입니다. 실제 산업에서는 평균 약 250장(100~400장)마다 교체하고, 새 패드를 시험 웨이퍼 20~50장으로 길들입니다. 일찍 바꾸면 남은 수명을 버리고, 너무 늦게 바꾸면 불량 위험이 커집니다.' },
@@ -63,12 +63,12 @@
       zone: [251, 270], inText: '기록 범위 251~270: 데이터 계수(압력 1% → MRR 0.68%)', out: '기록 밖: Preston 식(압력 ∝ MRR)으로 외삽. 모델은 0.68을 계속 쓰므로 예측이 빗나감',
       why: '압력을 올리면 빨리 깎여 연마 시간이 줄어듭니다(2분마다 +1점). 하지만 기록 밖에서는 모델에 근거가 없습니다. 측정이 그 차이를 잡아 줄 수 있을까요?' },
     { group: 'day', key: 'rests', label: '휴지 횟수', min: 0, max: 6, step: 1, show: v => `${v}번`, why: '교대·점검으로 장비가 멈추는 횟수입니다.' },
-    { group: 'day', key: 'restMinutes', label: '휴지 길이', min: 1, max: 120, step: 1, show: v => `${v}분`,
+    { group: 'day', key: 'restMinutes', note: 'restCut', label: '휴지 길이', min: 1, max: 120, step: 1, show: v => `${v}분`,
       zone: [9, 120], inText: '8분 넘게 쉼: 첫 장이 빨라짐(기록)', out: '8분 이하: 기록상 효과 없음',
       why: '실제 기록에서 효과는 500초(약 8분)를 넘을 때 나타났고, 더 오래 쉰다고 커지지는 않았습니다.' },
-    { group: 'day', key: 'padStart', label: '시작할 때 패드 사용량', min: 0, max: 120, step: 5, ui: v => v / 100, back: v => v * 100, show: v => `${v}%`,
+    { group: 'day', key: 'padStart', note: 'padAt', label: '시작할 때 패드 사용량', min: 0, max: 120, step: 5, ui: v => v / 100, back: v => v * 100, show: v => `${v}%`,
       zone: [0, 100], inText: '기록 범위 안', out: '100% 초과: 기록보다 오래 쓴 패드(외삽)', why: '하루 24장이면 사용량이 약 40%p 늘어납니다.' },
-    { group: 'day', key: 'condStart', label: '시작할 때 컨디셔너 사용량', min: 0, max: 120, step: 5, ui: v => v / 100, back: v => v * 100, show: v => `${v}%`,
+    { group: 'day', key: 'condStart', note: 'condAt', label: '시작할 때 컨디셔너 사용량', min: 0, max: 120, step: 5, ui: v => v / 100, back: v => v * 100, show: v => `${v}%`,
       zone: [0, 100], inText: '기록 범위 안', out: '100% 초과: 기록보다 오래 쓴 컨디셔너(외삽)', why: '하루 24장이면 사용량이 약 2~3%p 늘어납니다. 컨디셔너는 패드보다 훨씬 오래 씁니다.' },
   ];
   const uiOf = v => x => (v.ui ? v.ui(x) : x), valueOf = v => (v.back ? v.back(strategy[v.key]) : strategy[v.key]);
@@ -94,7 +94,7 @@
     $('scenarios').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b && !playing) setScenario(b.dataset.id); });
     for (const g of ['plan', 'day']) $(`vars-${g}`).innerHTML = VARS.filter(v => v.group === g).map(v => `
       <div class="var" data-key="${v.key}">
-        <div class="var-head"><b>${v.label}</b><output></output></div>
+        <div class="var-head"><b>${v.label}${NOTES[v.note || v.key] ? ` <button type="button" class="info" data-note="${v.note || v.key}" aria-label="${v.label} 현장 노트">i</button>` : ''}</b><output></output></div>
         <input type="range" min="${v.min}" max="${v.max}" step="${v.step}" aria-label="${v.label}">
         ${v.zone ? '<div class="zone"></div>' : ''}
         ${v.check ? `<label class="check"><input type="checkbox" data-check="${v.check.key}">${v.check.label}</label>` : ''}
@@ -106,6 +106,7 @@
         const a = (v.zone[0] - v.min) / (v.max - v.min) * 100, b = (v.zone[1] - v.min) / (v.max - v.min) * 100;
         input.style.background = `linear-gradient(90deg, #fed7aa ${a}%, #bfdbfe ${a}%, #bfdbfe ${b}%, #fed7aa ${b}%)`;
       } else input.style.background = '#bfdbfe';
+      input.addEventListener('change', () => firstNote(v.note || v.key));
       input.addEventListener('input', () => { strategy[v.key] = uiOf(v)(Number(input.value)); syncVar(v); if ((v.key === 'padStart' || v.key === 'condStart') && !playing) renderParts(null, null); });
       box.querySelector('[data-check]')?.addEventListener('change', e => { strategy[v.check.key] = e.target.checked; });
     }
@@ -245,6 +246,42 @@
   }
 
   // ---------- cards ----------
+  // Field notes: what the real fab does, next to what this lab uses. Same form as the concept book of CMP Factory.
+  const PIC = {
+    pad: '<svg viewBox="0 0 120 70"><ellipse cx="60" cy="42" rx="52" ry="20" fill="#e5e7eb" stroke="#64748b"/><ellipse cx="60" cy="38" rx="52" ry="20" fill="#cbd5e1" stroke="#64748b"/><ellipse cx="78" cy="34" rx="14" ry="6" fill="#93c5fd" stroke="#2563eb"/></svg>',
+    cond: '<svg viewBox="0 0 120 70"><ellipse cx="60" cy="48" rx="52" ry="16" fill="#cbd5e1" stroke="#64748b"/><rect x="30" y="14" width="40" height="8" rx="3" fill="#64748b"/><rect x="66" y="12" width="6" height="26" fill="#64748b"/><ellipse cx="69" cy="40" rx="12" ry="5" fill="#fde68a" stroke="#b45309"/></svg>',
+    gauge: '<svg viewBox="0 0 120 70"><path d="M20 60 A40 40 0 0 1 100 60" fill="none" stroke="#cbd5e1" stroke-width="10"/><path d="M20 60 A40 40 0 0 1 72 22" fill="none" stroke="#2563eb" stroke-width="10"/><line x1="60" y1="60" x2="80" y2="30" stroke="#1e293b" stroke-width="3"/></svg>',
+    clock: '<svg viewBox="0 0 120 70"><circle cx="60" cy="36" r="28" fill="#fff" stroke="#64748b" stroke-width="3"/><line x1="60" y1="36" x2="60" y2="18" stroke="#1e293b" stroke-width="3"/><line x1="60" y1="36" x2="74" y2="42" stroke="#1e293b" stroke-width="3"/></svg>',
+    measure: '<svg viewBox="0 0 120 70"><ellipse cx="60" cy="50" rx="40" ry="12" fill="#cbd5e1" stroke="#64748b"/><rect x="54" y="8" width="12" height="28" fill="#64748b"/><line x1="60" y1="36" x2="60" y2="48" stroke="#ef4444" stroke-width="3"/></svg>',
+  };
+  const NOTES = {
+    period: ['측정 주기', 'measure', ['공장은 연마한 웨이퍼의 두께를 계측기로 재고, 그 결과로 다음 웨이퍼의 연마 시간을 고칩니다(Run-to-Run 보정).', '계측에는 시간과 비용이 들어 모든 웨이퍼를 재지 않고 일정 간격으로 재기도 합니다.'],
+      ['실제 기록에서 측정 간격이 1, 5, 10장일 때 예측 오차는 2.7, 3.7, 4.3이었습니다.']],
+    gain: ['보정 강도', 'gauge', ['보정 제어기는 최근 측정값에 가중치를 두어 다음 연마 시간을 정합니다.', '너무 약하면 장비 변화를 늦게 따라가고, 너무 세면 측정의 흔들림까지 따라가 결과가 오히려 흔들립니다.'],
+      ['100%는 "목표 ÷ 예측 MRR" 그대로, 0%는 레시피 시간 고정입니다.']],
+    restCut: ['휴지 후 첫 장', 'clock', ['장비는 교대, 점검으로 자주 멈춥니다.', '실제 기록에서 8분 넘게 쉰 뒤 첫 웨이퍼는 평균 2.8% 더 깎였고(71장), 둘째 장부터 평소로 돌아왔습니다.'],
+      ['보정 제어기는 쉬었다는 것을 모릅니다. 시간을 줄이거나 더미 웨이퍼를 먼저 깎아 대응합니다.']],
+    padAt: ['패드 교체', 'pad', ['공장에서 패드는 평균 약 250장(100~400장)마다 교체합니다.', '새 패드는 시험 웨이퍼 20~50장으로 길들인 뒤 씁니다.', '패드와 슬러리가 CMP 소모품 비용의 60% 이상, 패드만 약 1/3을 차지합니다.'],
+      ['100%는 기록에서 가장 오래 쓴 패드(약 120~240장 분량)입니다. 새 패드 첫 장은 약 1.4% 더 깎였습니다.']],
+    condAt: ['컨디셔너 교체', 'cond', ['컨디셔너는 다이아몬드 디스크로 패드 표면을 긁어 깎이는 힘을 유지합니다.', '공장에서 디스크는 약 50시간 쓰고 교체하며, 교체 후 길들이는 동안 장비가 약 2.5시간 멈춥니다.'],
+      ['실제 기록 계수로 수명 전체를 쓰면 깎이는 속도가 약 13% 줄었습니다.']],
+    pressure: ['연마 압력', 'gauge', ['교과서의 Preston 식은 깎이는 속도가 압력과 회전 속도에 비례한다고 봅니다.', '실제 공장은 레시피 압력을 거의 바꾸지 않습니다.'],
+      ['실제 기록 범위(251~270)에서 압력 1%를 올리면 MRR이 0.68% 올랐습니다. 회전 속도와 슬러리 유량은 레시피 값으로 고정했습니다.']],
+  };
+  const noteSeen = new Set((() => { try { return JSON.parse(localStorage.getItem('expert-notes') || '[]'); } catch (e) { return []; } })());
+  function showNote(key) {
+    const [title, pic, fab, lab] = NOTES[key];
+    return card(`<p class="kicker">현장 노트</p><h3>${title}</h3><div class="note-pic">${PIC[pic]}</div>
+      <p class="note-head">실제 공장</p><ul>${fab.map(t => `<li>${t}</li>`).join('')}</ul>
+      <p class="note-head">이 실험실</p><ul>${lab.map(t => `<li>${t}</li>`).join('')}</ul>`, [['확인', 'ok', true]]);
+  }
+  function firstNote(key) {
+    if (!NOTES[key] || noteSeen.has(key) || playing || $('card').open) return;
+    noteSeen.add(key); try { localStorage.setItem('expert-notes', JSON.stringify([...noteSeen])); } catch (e) {}
+    showNote(key);
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('button[data-note]'); if (b) { e.preventDefault(); showNote(b.dataset.note); } });
+
   function card(html, buttons) {
     return new Promise(resolve => {
       $('card-body').innerHTML = html;
@@ -260,7 +297,7 @@
      <p class="evidence">그런데 같은 레시피라도 <b>장비 상태가 웨이퍼마다 달라 MRR이 흔들립니다.</b> 실제 공장 기록(PHM 2016)에서 결과를 좌우한 것은 압력·슬러리 같은 조건보다 이런 장비 상태였습니다.</p>`,
     `<p class="kicker">2/3 · 엔지니어가 하는 일</p><h3>측정하고, 예측하고, 시간을 고친다</h3>
      <ul><li><b>측정</b>하면 모델이 지금 장비 상태를 알게 됩니다.</li><li>모델은 다음 장의 MRR을 <b>예측</b>합니다(10번 중 9번은 들어오는 범위와 함께).</li><li>예측에 맞춰 <b>연마 시간</b>을 고칩니다. 이것이 공장의 Run-to-Run 보정입니다.</li></ul>
-     <p class="evidence">하지만 측정은 비싸고, 장비가 쉬거나 소모품을 바꾸면 상태가 갑자기 달라집니다. 소모품 교체는 정지 시간과 시험 웨이퍼, 전력을 쓰기 때문에 <b>꼭 필요할 때만</b> 해야 합니다. 그래서 <b>운영 전략</b>이 필요합니다.</p>`,
+     <p class="evidence">하지만 측정은 비싸고, 장비가 쉬거나 소모품을 바꾸면 상태가 갑자기 달라집니다. 엔지니어의 목표는 <b>품질을 지키면서 측정·교체·정지에 드는 비용을 줄이는 운영</b>입니다. 그래서 <b>운영 전략</b>이 필요합니다.</p>`,
     `<p class="kicker">3/3 · 이렇게 실습합니다</p><h3>전략을 정하고 → 돌려 보고 → 비교</h3>
      <ul><li>왼쪽 아래에서 <b>운영 전략</b> 다섯 가지를 고릅니다. 항목마다 실제 기록에서 확인된 근거가 적혀 있습니다.</li><li><b>▶ 24장 돌리기</b>를 누르면 몇 초 만에 하루치 공정이 돌아갑니다.</li><li>전략을 바꿔 다시 돌리면 <b>같은 장비 상태</b>(웨이퍼마다 오르내리는 흐름이 똑같은 하루)로 비교됩니다. 그래서 결과 차이는 장비가 아니라 전략 때문입니다.</li></ul>
      <p>도전 과제 다섯 개를 달성해 보세요. 왼쪽 아래 "오늘의 장비 상황"에서 다른 날(새 패드, 수명 막바지, 점검이 잦은 날, 무작위)도 골라 볼 수 있습니다. 슬라이더의 파란 구간은 실제 기록으로 확인된 범위, 주황 구간은 수식·가정으로 넓힌 범위입니다.</p>`,
