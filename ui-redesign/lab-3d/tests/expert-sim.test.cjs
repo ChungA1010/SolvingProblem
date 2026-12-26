@@ -53,8 +53,7 @@ test('the pad is changed at the chosen share; usage past the record is flagged',
   assert.ok(r.summary.padBeyond);
   const c = run({ padStart: 0.9, padAt: 1 });
   assert.equal(c.summary.pads, 1);
-  const P = S.C.points, s = c.summary;
-  assert.equal(s.score, s.ok * P.ok - s.measures * P.measure - s.pads * P.pad - s.dummies * P.dummy - Math.round(s.minutes / P.perMinutes));
+  assert.ok(c.summary.downMin >= S.C.padSwapMin && c.summary.testWafers === S.C.padTestWafers, 'a change stops the tool and uses test wafers');
 });
 
 test('the same seed gives the same tool luck', () => {
@@ -69,10 +68,21 @@ test('pad and conditioner wear with polish time: a higher pressure polishes shor
   assert.ok(Math.abs(last(run({ gain: 0 }, 1, false)).padAfter - (S.DEFAULT.padStart + share)) < 1e-9);
 });
 
-test('changing the conditioner lifts MRR by the record coefficient, and costs points', () => {
+test('changing the conditioner lifts MRR by the record coefficient and stops the tool for its break-in', () => {
   const keep = run({ gain: 0, condStart: 0.9 }, 1, false), swap = run({ gain: 0, condStart: 0.9, condAt: 0.9 }, 1, false);
   assert.equal(swap.summary.conds, 1); assert.equal(swap.events.find(e => e.kind === 'cond').n, 1);
-  // the first wafer starts on a new conditioner instead of one at 90 % of 771.5
   near(swap.history[0].mrr / keep.history[0].mrr, Math.exp(S.C.lamD * 0.9 * S.C.condSeen / 100), 0.002, 'MRR lift');
-  assert.equal(swap.summary.score - keep.summary.score, (swap.summary.ok - keep.summary.ok) * S.C.points.ok - S.C.points.cond - Math.round(swap.summary.minutes / 2) + Math.round(keep.summary.minutes / 2));
+  assert.equal(swap.summary.downMin - keep.summary.downMin, S.C.condDownMin);
+});
+
+test('a change is charged by the share of life it throws away: changing at the record maximum beats changing early or never', () => {
+  const avg = strategy => { let t = 0; for (let seed = 1; seed <= 100; seed++) t += run({ padStart: 0.9, condStart: 0.95, ...strategy }, seed).summary.score; return t / 100; };
+  const atMax = avg({ padAt: 1, condAt: 1 }), early = avg({ padAt: 0.8, condAt: 0.8 }), never = avg({});
+  assert.ok(atMax > early && atMax > never, `at max ${atMax}, early ${early}, never ${never}`);
+});
+
+test('past the longest use in the record, wafers start to fail', () => {
+  let defects = 0; for (let seed = 1; seed <= 50; seed++) defects += run({ padStart: 1.2 }, seed).summary.defects;
+  assert.ok(defects > 0);
+  assert.equal(run({ padStart: 0.3 }).summary.defects, 0);
 });

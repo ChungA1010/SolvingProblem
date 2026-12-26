@@ -55,10 +55,10 @@
       check: { key: 'dummy', label: '휴지 뒤 더미 웨이퍼를 먼저 깎기 (1장 = −5점)' } },
     { group: 'plan', key: 'padAt', label: '패드 교체 기준', min: 30, max: NOPAD, step: 10, ui: v => v >= NOPAD ? null : v / 100, back: v => v == null ? NOPAD : v * 100,
       show: v => v >= NOPAD ? '교체 안 함' : `사용량 ${v}%`, zone: [30, 100], inText: '기록에서 쓴 패드 사용량 안', out: '100% 초과: 기록보다 오래 씀, 마모는 직선으로 외삽',
-      why: '패드는 쓸수록 조금씩 느려지고, 새 패드 첫 장은 약 1.4% 빨랐습니다(실제 기록). 100% = 기록에서 가장 오래 쓴 패드. 교체 1회 = −15점.' },
+      why: '패드는 쓸수록 조금씩 느려지고, 새 패드 첫 장은 약 1.4% 빨랐습니다(실제 기록). 100% = 기록에서 가장 오래 쓴 패드. 실제 산업에서는 평균 약 250장(100~400장)마다 교체하고, 새 패드를 시험 웨이퍼 20~50장으로 길들입니다. 일찍 바꾸면 남은 수명을 버리고, 너무 늦게 바꾸면 불량 위험이 커집니다.' },
     { group: 'plan', key: 'condAt', label: '컨디셔너 교체 기준', min: 30, max: NOPAD, step: 10, ui: v => v >= NOPAD ? null : v / 100, back: v => v == null ? NOPAD : v * 100,
       show: v => v >= NOPAD ? '교체 안 함' : `사용량 ${v}%`, zone: [30, 100], inText: '기록에서 쓴 컨디셔너 사용량 안', out: '100% 초과: 기록보다 오래 씀, 마모는 같은 식으로 외삽',
-      why: '컨디셔너는 패드 표면을 다듬어 MRR을 유지합니다. 실제 기록 계수로 수명 전체(약 770)를 쓰면 MRR이 약 13% 떨어지고, 새것으로 바꾸면 다시 뜁니다. 교체 1회 = −15점.' },
+      why: '컨디셔너는 패드 표면을 다듬어 MRR을 유지합니다. 실제 기록 계수로 수명 전체(약 770)를 쓰면 MRR이 약 13% 떨어지고, 새것으로 바꾸면 다시 뜁니다. 실제 산업에서는 디스크를 약 50시간 쓰고 바꾸며, 교체 후 길들이는 동안 장비가 약 2.5시간 멈춥니다.' },
     { group: 'plan', key: 'pressure', label: '연마 압력', min: 200, max: 340, step: 1, show: v => `${v} (기록 단위)`,
       zone: [251, 270], inText: '기록 범위 251~270: 데이터 계수(압력 1% → MRR 0.68%)', out: '기록 밖: Preston 식(압력 ∝ MRR)으로 외삽. 모델은 0.68을 계속 쓰므로 예측이 빗나감',
       why: '압력을 올리면 빨리 깎여 연마 시간이 줄어듭니다(2분마다 +1점). 하지만 기록 밖에서는 모델에 근거가 없습니다. 측정이 그 차이를 잡아 줄 수 있을까요?' },
@@ -72,7 +72,26 @@
       zone: [0, 100], inText: '기록 범위 안', out: '100% 초과: 기록보다 오래 쓴 컨디셔너(외삽)', why: '하루 24장이면 사용량이 약 2~3%p 늘어납니다. 컨디셔너는 패드보다 훨씬 오래 씁니다.' },
   ];
   const uiOf = v => x => (v.ui ? v.ui(x) : x), valueOf = v => (v.back ? v.back(strategy[v.key]) : strategy[v.key]);
+  const SCENARIOS = {
+    normal: ['평범한 하루', 11, { rests: 2, restMinutes: 40, padStart: 0.5, condStart: 0.8 }],
+    newpad: ['새 패드로 시작', 22, { rests: 1, restMinutes: 30, padStart: 0.05, condStart: 0.5 }],
+    endlife: ['소모품 수명 막바지', 33, { rests: 2, restMinutes: 40, padStart: 0.9, condStart: 0.95 }],
+    busy: ['점검·교대가 잦은 날', 44, { rests: 6, restMinutes: 40, padStart: 0.6, condStart: 0.7 }],
+    random: ['무작위', 0, null],
+  };
+  let scenario = 'normal';
+  function setScenario(id) {
+    const [, fixedSeed, day] = SCENARIOS[id]; scenario = id;
+    const r = () => Math.random();
+    Object.assign(strategy, day || { rests: Math.floor(r() * 7), restMinutes: 5 + Math.floor(r() * 115), padStart: Math.round(r() * 22) * 0.05, condStart: Math.round(r() * 22) * 0.05 });
+    seed = fixedSeed || (Date.now() % 100000) + 1;
+    runs = []; renderRuns(); renderCharts(null, 0); syncControls(); renderParts(null, null); renderCounts([]);
+    document.querySelectorAll('#scenarios button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
+    $('insights').innerHTML = `<li>"${SCENARIOS[id][0]}" 장비 상황을 불러왔습니다. 같은 상황에서 전략을 바꿔 가며 비교해 보세요.</li>`; $('run-name').textContent = '아직 돌린 전략이 없습니다';
+  }
   function buildVars() {
+    $('vars-day').insertAdjacentHTML('beforebegin', `<div class="seg scn" id="scenarios" role="group" aria-label="장비 상황 선택">${Object.entries(SCENARIOS).map(([id, [name]]) => `<button type="button" data-id="${id}" aria-pressed="${id === scenario}">${name}</button>`).join('')}</div>`);
+    $('scenarios').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b && !playing) setScenario(b.dataset.id); });
     for (const g of ['plan', 'day']) $(`vars-${g}`).innerHTML = VARS.filter(v => v.group === g).map(v => `
       <div class="var" data-key="${v.key}">
         <div class="var-head"><b>${v.label}</b><output></output></div>
@@ -136,11 +155,12 @@
     const pad = h ? h.padAfter : st.padStart, cond = h ? h.condShare : st.condStart, pads = h ? h.pads : 0, conds = h ? h.conds : 0;
     const card = (name, share, seen, extra) => {
       const left = Math.max(0, 100 - share * 100);
-      const [color, state] = left <= 10 ? ['#c43838', '교체 권장'] : left <= 25 ? ['#ab6800', '교체 준비'] : ['#008260', '정상'];
+      const [color, state] = share > 1 ? ['#c43838', '수명 초과 · 불량 위험'] : left <= 10 ? ['#c43838', '교체 권장'] : left <= 25 ? ['#ab6800', '교체 준비'] : ['#008260', '정상'];
       return `<div class="part" style="--life:${color}"><div class="top"><b>${name}</b><strong>${Math.round(left)}%</strong><em>${state}</em></div>
         <div class="track"><i style="width:${left}%"></i></div><small>사용 ${Math.round(share * seen)} / ${seen} (기록 최대)${extra}</small></div>`;
     };
-    $('parts').innerHTML = card('패드', pad, 351, ` · 교체 ${pads}회`) + card('컨디셔너', cond, Math.round(C.condSeen), ` · 교체 ${conds}회`);
+    $('parts').innerHTML = card('패드', pad, 351, ` · 교체 ${pads}회<br>실제 산업: 약 250장(100~400장)마다 교체`) +
+      card('컨디셔너', cond, Math.round(C.condSeen), ` · 교체 ${conds}회<br>실제 산업: 약 50시간마다 교체`);
   }
   function renderCounts(H) {
     const m = H.filter(h => h.measured), ok = m.filter(h => h.ok).length;
@@ -153,7 +173,10 @@
     out.push(`<b>${s.ok}/24장 목표 안</b> · 레시피 시간 그대로였다면 ${s.baselineOk}장 (${s.ok - s.baselineOk >= 0 ? '+' : ''}${s.ok - s.baselineOk}장). 점수 <b>${s.score}</b>.`);
     if (prev) { const d = s.score - prev.summary.score; out.push(`직전 전략(#${runs.length - 1})보다 점수 ${d >= 0 ? '+' : ''}${d}, 목표 안 ${s.ok - prev.summary.ok >= 0 ? '+' : ''}${s.ok - prev.summary.ok}장.`); }
     if (s.restWafers) out.push(`휴지 직후 ${s.restWafers}장 중 ${s.restOk}장 목표 안.` + (!st.restCut && s.restOk < s.restWafers ? ' 쉬고 난 첫 장은 빨리 깎이는데 제어기는 이걸 모릅니다. "휴지 후 첫 장 시간 단축"을 써 보세요.' : ''));
-    else if (st.dummy && s.dummies) out.push(`더미 웨이퍼 ${s.dummies}장이 휴지 직후의 빠른 첫 장을 대신 깎았습니다. 제품 손실은 없지만 비용(−${s.dummies * C.points.dummy}점)이 들었습니다.`);
+    else if (st.dummy && s.dummies) out.push(`더미 웨이퍼 ${s.dummies}장이 휴지 직후의 빠른 첫 장을 대신 깎았습니다. 제품 손실은 없지만 웨이퍼와 연마 시간이 더 들었습니다.`);
+    out.push(`운영 비용: 장비 정지 <b>${s.downMin}분</b>, 전력 <b>${s.kWh} kWh</b>(연마 29 kW, 대기 8 kW 기준), 시험·더미 웨이퍼 <b>${s.testWafers}장</b>.`);
+    if (s.defects) out.push(`패드나 컨디셔너를 기록 최대치보다 오래 써서 불량이 <b>${s.defects}장</b> 나왔습니다. 실제 공장에서도 제거율과 균일도가 기준을 벗어나면 교체합니다.`);
+    if (s.wasted >= 10) out.push(`남은 수명 ${s.wasted}%를 버리고 일찍 교체했습니다. 교체 비용은 수명에 나눠 매기므로, 일찍 바꿀수록 손해입니다.`);
     if (st.pressure > C.pRef || st.pressure < C.pLow) out.push(`압력 ${st.pressure}은 기록 범위(251~270) 밖입니다. 실제 반응을 Preston 식으로 가정했는데 모델은 데이터 계수(0.68)를 계속 써서 예측이 빗나갑니다. ` + (st.period > 0 && st.period <= 2 ? '자주 측정해서 모델이 그 차이를 따라잡았습니다.' : '측정이 드물면 그 차이를 바로잡지 못합니다.') + ` 연마 시간은 ${s.minutes}분.` + (st.pressure > C.pRef ? ' 연마 시간이 줄어든 만큼 패드와 컨디셔너도 덜 닳았습니다(소모품 관리).' : ''));
     if (st.gain > 1) out.push('보정 강도가 100%를 넘으면 예측보다 더 세게 고쳐서, 흔들림을 오히려 키웁니다.');
     if (st.restCut > 0.045) out.push(`휴지 후 ${Math.round(st.restCut * 1000) / 10}% 단축은 기록의 효과(+2.8%)보다 커서 오히려 덜 깎일 수 있습니다.`);
@@ -161,23 +184,24 @@
     if (s.padBeyond) out.push('패드 사용량이 기록 최대치를 넘었습니다. 이 구간의 마모는 직선으로 외삽한 값이라 근거가 약합니다.');
     if (st.period === 0) out.push('측정을 안 하면 모델이 장비 상태를 전혀 따라가지 못합니다. 예측이 계속 평균값(270)에 머무는 걸 MRR 그래프에서 보세요.');
     else if (st.period >= 3 && st.pressure >= C.pLow && st.pressure <= C.pRef) out.push(`측정을 ${s.measures}회로 줄여 비용은 아꼈지만, 측정 사이에는 예측 범위(파란 띠)가 넓어집니다.`);
-    else if (st.period === 1 && st.pressure >= C.pLow && st.pressure <= C.pRef) out.push(`매 장 측정하면 가장 정확하지만 측정 비용이 −${s.measures * C.points.measure}점입니다. 2~3장마다로 줄이면 어떨까요?`);
-    if (s.pads) out.push(`패드를 ${s.pads}번 바꿨습니다. 실제 기록에서 하루 동안의 마모 효과는 작아서, 교체 비용(−${s.pads * C.points.pad}점)이 이득보다 클 수 있습니다. 반대로 기록 최대치를 넘겨 쓰면 근거 없는 구간에 들어갑니다.`);
+    else if (st.period === 1 && st.pressure >= C.pLow && st.pressure <= C.pRef) out.push(`매 장 측정하면 가장 정확하지만 측정 ${s.measures}회만큼 비용과 시간이 듭니다. 2~3장마다로 줄이면 어떨까요?`);
+    if (s.pads) out.push(`패드를 ${s.pads}번 바꿨습니다. 교체 한 번에 시험 웨이퍼 ${C.padTestWafers}장과 약 ${Math.round(C.padSwapMin + C.padTestWafers * C.startTime / 60)}분의 정지가 듭니다(산업 자료: 시험 웨이퍼 20~50장).`);
     if (s.conds) { const n = r.events.find(e => e.kind === 'cond').n, before = r.history[n - 2], after = r.history[n - 1];
-      out.push(`컨디셔너를 ${s.conds}번 바꿨습니다(−${s.conds * C.points.cond}점). 새 컨디셔너는 패드를 더 거칠게 다듬어 MRR이 뛰었습니다` + (before ? `(${before.mrr} → ${after.mrr} nm/min)` : '') + '. 실제 기록 계수로는 컨디셔너 수명 전체에서 약 13% 차이입니다. 제어기는 교체를 모르니, 교체 직후에 측정해야 따라잡습니다.'); }
+      out.push(`컨디셔너를 ${s.conds}번 바꿨습니다(정지 약 ${C.condDownMin / 60}시간). 새 컨디셔너는 패드를 더 거칠게 다듬어 MRR이 뛰었습니다` + (before ? `(${before.mrr} → ${after.mrr} nm/min)` : '') + '. 실제 기록 계수로는 컨디셔너 수명 전체에서 약 13% 차이입니다. 제어기는 교체를 모르니, 교체 직후에 측정해야 따라잡습니다.'); }
     if (st.gain === 0 && st.period > 0) out.push('보정 0%면 측정해도 연마 시간을 안 고칩니다. 측정 비용만 들고 효과가 없습니다.');
     $('insights').innerHTML = out.map(t => `<li>${t}</li>`).join('');
   }
 
   const QUESTS = [
     ['목표 안 20장 이상 만들기', r => r.summary.ok >= 20],
-    ['점수 115점 이상 (정확도·비용·시간의 균형)', r => r.summary.score >= 115],
+    ['점수 60점 이상 (정확도·비용·시간의 균형)', r => r.summary.score >= 60],
+    ['"소모품 수명 막바지" 날에 불량 0장, 버린 수명 10% 미만', r => r.scenario === 'endlife' && r.summary.defects === 0 && r.summary.wasted < 10],
     ['압력을 기록 범위 밖(270 초과)으로 올리고도 목표 안 18장 이상', r => r.strategy.pressure > C.pRef && r.summary.ok >= 18],
     ['휴지 6번(8분 넘게)인 날 휴지 직후 불량 0장', r => r.strategy.rests === 6 && r.strategy.restMinutes >= 9 && r.history.every(h => !h.restHere || h.ok)],
   ];
   function renderQuests() { $('quests').innerHTML = QUESTS.map(([t], i) => `<li data-done="${done.has(i)}">${done.has(i) ? '✓' : '○'} ${t}</li>`).join(''); }
   function renderRuns(active) {
-    $('runs').innerHTML = runs.length ? runs.map((r, i) => `<tr data-i="${i}" ${i === active ? 'class="active"' : ''} title="${describe(r.strategy).replace(/<[^>]+>/g, '')}"><td>#${i + 1}</td><td>${r.summary.ok}/24</td><td>${r.summary.measures}회</td><td>${r.summary.pads + r.summary.conds + r.summary.dummies}</td><td>${r.summary.minutes}분</td><td><b>${r.summary.score}</b></td></tr>`).join('')
+    $('runs').innerHTML = runs.length ? runs.map((r, i) => `<tr data-i="${i}" ${i === active ? 'class="active"' : ''} title="${describe(r.strategy).replace(/<[^>]+>/g, '')}"><td>#${i + 1}</td><td>${r.summary.ok}/24</td><td>${r.summary.measures}회</td><td>${r.summary.downMin}분</td><td>${r.summary.kWh}</td><td><b>${r.summary.score}</b></td></tr>`).join('')
       : '<tr><td colspan="6" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr>';
     $('best').textContent = runs.length ? `최고 점수 ${Math.max(...runs.map(r => r.summary.score))}` : '최고 점수 —';
   }
@@ -207,7 +231,7 @@
   }
   async function runNow() {
     if (playing) return; playing = true; $('run').disabled = $('reseed').disabled = true;
-    const r = Sim.run({ Tool: window.Lab3DTool, seed, strategy: { ...strategy } });
+    const r = Sim.run({ Tool: window.Lab3DTool, seed, strategy: { ...strategy } }); r.scenario = scenario;
     runs.push(r); $('run-name').innerHTML = `#${runs.length} ${describe(r.strategy)}`; $('insights').innerHTML = '<li class="muted">돌리는 중…</li>';
     await play(r);
     insights(r, runs[runs.length - 2]); renderRuns(runs.length - 1);
@@ -233,10 +257,10 @@
      <p class="evidence">그런데 같은 레시피라도 <b>장비 상태가 웨이퍼마다 달라 MRR이 흔들립니다.</b> 실제 공장 기록(PHM 2016)에서 결과를 좌우한 것은 압력·슬러리 같은 조건보다 이런 장비 상태였습니다.</p>`,
     `<p class="kicker">2/3 · 엔지니어가 하는 일</p><h3>측정하고, 예측하고, 시간을 고친다</h3>
      <ul><li><b>측정</b>하면 모델이 지금 장비 상태를 알게 됩니다.</li><li>모델은 다음 장의 MRR을 <b>예측</b>합니다(10번 중 9번은 들어오는 범위와 함께).</li><li>예측에 맞춰 <b>연마 시간</b>을 고칩니다. 이것이 공장의 Run-to-Run 보정입니다.</li></ul>
-     <p class="evidence">하지만 측정은 비싸고, 장비가 쉬거나 패드를 바꾸면 상태가 갑자기 달라집니다. 그래서 <b>운영 전략</b>이 필요합니다.</p>`,
+     <p class="evidence">하지만 측정은 비싸고, 장비가 쉬거나 소모품을 바꾸면 상태가 갑자기 달라집니다. 소모품 교체는 정지 시간과 시험 웨이퍼, 전력을 쓰기 때문에 <b>꼭 필요할 때만</b> 해야 합니다. 그래서 <b>운영 전략</b>이 필요합니다.</p>`,
     `<p class="kicker">3/3 · 이렇게 실습합니다</p><h3>전략을 정하고 → 돌려 보고 → 비교</h3>
      <ul><li>왼쪽 아래에서 <b>운영 전략</b> 다섯 가지를 고릅니다. 항목마다 실제 기록에서 확인된 근거가 적혀 있습니다.</li><li><b>▶ 24장 돌리기</b>를 누르면 몇 초 만에 하루치 공정이 돌아갑니다.</li><li>전략을 바꿔 다시 돌리면 <b>같은 장비 상태</b>(웨이퍼마다 오르내리는 흐름이 똑같은 하루)로 비교됩니다. 그래서 결과 차이는 장비가 아니라 전략 때문입니다.</li></ul>
-     <p>도전 과제 네 개를 달성해 보세요. 슬라이더의 파란 구간은 실제 기록으로 확인된 범위, 주황 구간은 수식·가정으로 넓힌 범위입니다.</p>`,
+     <p>도전 과제 다섯 개를 달성해 보세요. 왼쪽 아래 "오늘의 장비 상황"에서 다른 날(새 패드, 수명 막바지, 점검이 잦은 날, 무작위)도 골라 볼 수 있습니다. 슬라이더의 파란 구간은 실제 기록으로 확인된 범위, 주황 구간은 수식·가정으로 넓힌 범위입니다.</p>`,
   ];
   async function help() { for (let i = 0; i < HELP.length; i++) { const v = await card(HELP[i], i < HELP.length - 1 ? [['건너뛰기', 'skip'], ['다음', 'next', true]] : [['시작하기', 'ok', true]]); if (v !== 'next') break; } }
 
