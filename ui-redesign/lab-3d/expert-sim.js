@@ -6,8 +6,11 @@
  *
  * What comes from the record and what is assumed:
  * - wafer-to-wafer tool state, pad wear, new-pad first wafer: tool-model.js (PHM 2016, A456). Pad usage beyond the
- *   record (share > 1) continues the same linear wear: an extrapolation. Pad and conditioner usage grow with polish
- *   time (in the record the pad counter rises while a wafer polishes).
+ *   record (share > 1) continues the same linear wear: an extrapolation. Pad usage grows with polish
+ *   time (in the record the pad counter rises while a wafer polishes); the conditioner counter does not change during
+ *   polishing (99.9 % of rows) and steps once per wafer, so its usage is the same for every wafer.
+ *   The record max (pad 351) is about 59 training wafers; with the 1-3 unlisted wafers between them that is about
+ *   120-240 real wafers, in line with the 100-400 wafers a pad lasts in industry.
  * - conditioner (dresser) wear: MRR x exp(-lam_D x usage / 100), lam_D = 0.0186 from the team's fit (PHM/kp_params.json):
  *   about -13 % over a whole conditioner. Changing it lifts MRR back; the controller does not know, measuring does.
  * - operating costs (power, test wafers, downtime) come from industry figures; overuse defects are assumed.
@@ -69,7 +72,7 @@
     let padWaste = 0, condWaste = 0, padUsed = 0, condUsed = 0;   // shares of a life thrown away early, and used today
     const cond0 = cond, dress = () => Math.exp(-C.lamD * (cond - cond0) / 100);   // relative to the start of the day
     const chance = n => { const x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };   // same draw for wafer n in every strategy
-    const use = seconds => ({ padStep: m.padStep * seconds / C.startTime, cond: C.condStep * seconds / C.startTime });
+    const use = seconds => ({ padStep: m.padStep * seconds / C.startTime, cond: C.condStep });
     for (let n = 1; n <= C.total; n++) {
       if (s.padAt && tool.status.padUsage / seen >= s.padAt) { padWaste += Math.max(0, 1 - tool.status.padUsage / seen); tool.replacePad(); pads++; events.push({ n, kind: 'pad' }); }
       if (s.condAt && cond / C.condSeen >= s.condAt) { condWaste += Math.max(0, 1 - cond / C.condSeen); cond = 0; conds++; events.push({ n, kind: 'cond' }); }
