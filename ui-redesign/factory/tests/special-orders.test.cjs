@@ -35,7 +35,9 @@ function play([sequence,order,kind],tune=true,pad=0){
       const ratio=game.orderSpec(s).target*factor/(game.estimate(s,steady)*duration/60);
       input=game.settings({...steady,slurry_c_pct:Math.round(1000*ratio/(2-ratio))/10});
     }
-    act('run',{input,duration});
+    // Include the B-grade surcharge when testing the revised machining budget.
+    const operation=kind==='budget'?{kind:'landing',action:'pass',retries:0,score:78,assisted:false}:undefined;
+    act('run',{input,duration,operation});
     if(n===0||n===3)act('measure');
     act('advance');
   }
@@ -110,7 +112,7 @@ test('미측정 장은 조건 후보 수만 공개하고 폐기 시 제외한다
 test('긴급은 실제 정지 시간, 저비용은 개별 가공비를 보며 조건을 충족한 장이 두 장이면 실패한다',()=>{
   for(const visit of visits.slice(0,2)){
     const s=play(visit),rush=visit[2]==='rush';
-    const field=rush?'actualDuration':'processingFee',limit=rush?95:12;
+    const field=rush?'actualDuration':'processingFee',limit=rush?95:17;
     for(const row of s.rows){row.duration=165;row[field]=limit+1;}
     const good=s.rows.filter(r=>r.quality==='good');
     for(const row of good.slice(0,3))row[field]=limit;

@@ -94,6 +94,7 @@
       $('accept-order').textContent=openingRead?'주문 받기 →':'대화를 마치면 주문을 받아요';
       $('dialogue-next').classList.toggle('next-cue',!openingRead);
     }else $('dialogue-next').classList.remove('next-cue');
+    refreshGuide();
   }});
   function recallSessions(){
     const key=completed.map(e=>e.id).join('|');
@@ -157,6 +158,8 @@
   let course=courseModel.restore(savedCourse,growth.credited.length,state.phase==='settled'&&growth.credited.includes(runId));
   if(!growthMode&&!courseModel.position(course,growth.credited.length,state.phase==='settled').final){course.finished=false;course.endingFrame=0;}
   let microgames = CMPArcade.restore(savedMicrogames, !growthMode && state.order===0 && !growth.credited.length && !completed.length, state.rows.length, legacyFiveGameDeck, legacySixGameDeck);
+  const notebook=CMPNotebook.create({active:growthMode,key:saveKey,
+    current:()=>({state,day:businessDay().day,get sessions(){return recallSessions();},levels:growth.levels})});
   if(readyNotice)notice(readyNotice);
   function draftOrder(index){
     if(growthMode){syncCourse();const assignment=CMPGrowthCourse.assignment(course,growth.credited.length);return game.createGrowth(index,growth.levels,growth.balance,assignment.context);}
@@ -282,7 +285,7 @@
     }));
     // Players can opt in from the first visit. Only the closing suggestion
     // depends on a settled, below-target order.
-    $('growth-assist').hidden=course.finalPassed;
+    $('growth-assist').hidden=course.finalPassed||firstDay();
     $('growth-assist').textContent=practiceHelp?'측정 길잡이 끄기':'측정 길잡이 켜기 · 이동과 시간 조절';
     $('growth-assist').setAttribute('aria-pressed',String(practiceHelp));
   }
@@ -309,6 +312,7 @@
     renderProcessAction(quote.total);
     if(growthMode){
       const {reference,changes,before,after}=CMPGuidance.planComparison(state,input,Number($('duration').value));
+      const comparison=CMPNotes.change(state,input,after.seconds);
       $('plan-title').textContent=reference+' → 현재 설정';
       $('plan-changes').textContent=changes.length?changes.join(' · ')+' 변경':'같은 설정이에요. 시간이나 조건을 바꿔 비교해 보세요.';
       const rule=story.specialOrder(state);
@@ -317,6 +321,7 @@
       ledger($('plan-comparison'),[
         ['설정 시간',before.seconds+' → '+after.seconds+'초'],
         ['예상 제거량',format(before.removal,2)+' → '+format(after.removal,2)+' nm'],
+        ['목표까지 약',comparison.before.seconds+' → '+comparison.after.seconds+'초'],
         ['가공비',before.fee+' → '+after.fee+' P']
       ]);
       $('plan-note').textContent=game.estimateWarning(state,input)?
@@ -379,14 +384,16 @@
       const within=rush?duration<=rule.limit:cheap?fee<=rule.limit:duration===rule.duration;
       budget.dataset.status=within?'within':'over';
       budget.textContent=rush?`긴급 · ${duration} / ${rule.limit}초 ${within?'이내':auto?'· 자동 정지 시 판정':'· 시간 초과'}`:
-        cheap?`저비용 · ${fee} / ${rule.limit} P ${within?'이내':`· ${fee-rule.limit} P 초과`}`:
+        cheap?`견적 ${fee} / ${rule.limit} P · ${within?(fee+5<=rule.limit?'B도 가능':'등급 주의'):`${fee-rule.limit} P 초과`}`:
         `정밀 · ${rule.duration}초${within?' 설정 ✓':'로 설정'} · 차이 ≤ ${rule.limit} nm`;
       budget.title=rule.hint;
       const hint=$('commission-hint'),zone=game.quality(removal,game.orderSpec(state));
       hint.hidden=false;
       if(!within){
         hint.textContent=rush?(auto?'자동 정지 후 실제 시간으로 판정해요.':'시간을 줄이고 회전으로 제거량을 맞춰 보세요.'):
-          cheap?'유량과 압력을 조절하며 가공비를 확인하세요.':`시간을 ${rule.duration}초로 맞춘 뒤 회전과 유량으로 조절하세요.`;
+          cheap?'유량을 낮춰 보세요. 등급·복구비도 포함해요.':`시간을 ${rule.duration}초로 맞춘 뒤 회전과 유량으로 조절하세요.`;
+      }else if(cheap&&fee+5>rule.limit){
+        hint.textContent='B +5 P · C +10 P · 자동 복구 +20 P';
       }else if(zone==='good'){
         hint.textContent='예상 범위 안 · 실제 제거량은 측정이나 검사로 확인해요.';
       }else{
@@ -415,7 +422,7 @@
     if(busy)return;renderEndpoint();renderDock();$('return-blank').hidden=true;
     const secondReading=view==='setup'&&isSecondWaferAfterMeasurement();
     if(secondReading)$('first-wafer-instruction').textContent='';
-    if(!validate()){$('commission-hint').hidden=true;$('estimate-caution').hidden=true;$('forecast-gauge').hidden=true;$('time-budget').hidden=true;$('time-budget').textContent='';if(view==='setup')$('bench-cue').hidden=true;delete $('game-form').dataset.nextAction;return;}
+    if(!validate()){$('commission-hint').hidden=true;$('estimate-caution').hidden=true;$('forecast-gauge').hidden=true;$('time-budget').hidden=true;$('time-budget').textContent='';if(view==='setup')$('bench-cue').hidden=true;delete $('game-form').dataset.nextAction;refreshGuide();return;}
     const p=CMPWorkshop.preview(state,input,Number($('duration').value));
     const autoStop=game.endpointStatus(state,input).ready&&$('endpoint-enabled').checked;
     $('expected-removal-label').textContent=autoStop?'시간 기준 제거량':'예상 제거량';
@@ -447,11 +454,14 @@
     $('dock-mode').textContent=game.equipment(state).endpoint&&$('endpoint-enabled').checked?(status.ready?`자동 정지 · ${status.remaining===null?'이전 규칙':status.remaining+'장 남음'}`:`시간 연마 · ${status.reason}`):'시간만큼 연마';
   }
   function renderTutorial(){
-    const t=CMPGuidance.tutorial(state,tutorial),visible=accepted&&['setup','result'].includes(view)&&!measuring&&!!t&&!state.recalled;
+    const t=CMPGuidance.tutorial(state,tutorial),visible=!firstDay()&&accepted&&['setup','result'].includes(view)&&!measuring&&!!t&&!state.recalled;
     $('bench-guide').hidden=!visible;
     if(!visible && $('first-order-guide').matches(':popover-open'))$('first-order-guide').hidePopover();
     $('first-order-guide').hidden=!visible;document.querySelectorAll('[data-guide-target]').forEach(el=>delete el.dataset.guideTarget);
-    $('restart-guide').hidden=['handover','inspection','settled'].includes(view);
+    $('day-guide-toggle').hidden=!firstDay();
+    $('day-guide-toggle').textContent=showWaferGuides()?'첫날 안내 끄기':'첫날 안내 켜기';
+    $('day-guide-toggle').setAttribute('aria-pressed',String(showWaferGuides()));
+    $('restart-guide').hidden=firstDay()||['handover','inspection','settled'].includes(view);
     $('restart-guide').textContent=showWaferGuides()?'작업대 조작 표시 끄기':'이 주문에 조작 표시 켜기';
     $('restart-guide').setAttribute('aria-pressed',String(showWaferGuides()));
     if(!visible)return;
@@ -668,8 +678,28 @@
     if(stale||view!=='inspection'||game.inspectionDone(state)||inspectionTimer!==null)return;
     inspectionTimer=setTimeout(()=>{inspectionTimer=null;if(stale||view!=='inspection')return;try{dispatch({type:'inspect',count:motion.matches||document.hidden?game.lotRows(state).length-state.inspected:1});render();}catch(error){notice(error.message);}},motion.matches?0:650);
   }
+  const guide=CMPWalkthrough.createGuide();
+  // Day one follows the actual station and the saved order, including a reload,
+  // a detour to the rack or a discarded wafer. No independent step counter.
+  function firstDay(){
+    return growthMode&&state.growthContext?.sequence<customersPerDay;
+  }
   function showWaferGuides(){
-    return guidePreference??((growthMode&&practiceHelp)||(state.order===0 && !handlingLearned && !tutorial.dismissed && !tutorial.completed));
+    return guidePreference??(firstDay()||(growthMode&&practiceHelp)||(state.order===0 && !handlingLearned && !tutorial.dismissed && !tutorial.completed));
+  }
+  function refreshGuide(){
+    const enabled=firstDay()&&showWaferGuides()&&!stale;
+    document.body.toggleAttribute('data-day-guide',enabled);
+    const blocked=busy||measuring||firstLessonStep!==null||
+      (view==='brief'&&$('customer-stage').dataset.phase!=='talking');
+    if(!enabled||blocked){guide.update(null);return;}
+    const step=CMPGuidance.dayGuide(state,view,{
+      input,seconds:$('duration').valueAsNumber,task:CMPArcade.taskName(microgames[0]),
+      openingRead,last:speechLast,ready:!$('process').disabled,
+      invalid:!$('game-error').hidden&&$('return-blank').hidden
+    });
+    guide.update(step);
+    return step;
   }
   const walkthrough=CMPWalkthrough.bind({
     checkpoint(index){
@@ -744,6 +774,7 @@
   const trail=$('gesture-trail');
   let routeStart=null,routeEnd=null;
   function positionTrail(){
+    guide.position();
     const start=routeStart,end=routeEnd;
     if(!start || !end || !start.style.left || !end.style.left ||
        start.classList.contains('outside-view') || end.classList.contains('outside-view')){
@@ -764,16 +795,17 @@
     positionTrail();
   }
   function renderBenchCue(){
-    const guided=showWaferGuides()&&!busy&&!measuring&&!state.recalled;
+    const guided=showWaferGuides()&&!busy&&!measuring;
+    const step=refreshGuide();
     const form=$('game-form');
     delete form.dataset.nextAction;
     let area=null,destination=null,copy='';
-    if(guided&&view==='feed'&&!$('physical-feed').hidden){
+    if(guided&&view==='feed'&&!$('physical-feed').hidden&&step?.target!=='finish'){
       area=$('physical-feed');destination='place';copy='웨이퍼를 잡고 → 연마 패드에 놓기';
     }else if(guided&&view==='setup'){
       copy=(game.manualTuning(state)?'시간·압력·회전·유량 조절':'− / + 로 시간 조절')+' → 초록 눈금 확인 → '+CMPArcade.taskName(microgames[0]);
     }else if(guided&&view==='result'){
-      const recommend=growthMode?CMPGuidance.measureCue(state,displayedRow()):true;
+      const recommend=!state.recalled&&(!growthMode||CMPGuidance.measureCue(state,displayedRow()));
       area=$('physical-sorting');destination=recommend&&!displayedRow()?.measured&&!$('physical-meter').disabled?'measure':'store';
       copy=destination==='measure'?'패드의 웨이퍼 → 측정기로 끌기':displayedRow()?.measured?'측정기에서 꺼내 → 보관함 빈칸으로 끌기':'패드의 웨이퍼 → 보관함 빈칸으로 끌기';
     }
@@ -802,6 +834,13 @@
         }
       }
     }
+    if(step?.target==='finish')copy='아래 버튼으로 주문을 마무리해요';
+    else if(guided&&view==='feed'&&$('physical-feed').hidden)copy='원판을 다 썼어요 · 아래에서 주문 마무리';
+    else if(guided&&view==='feed'&&firstDay()&&!$('physical-feed').hidden){
+      const kept=game.lotRows(state).length;
+      copy=kept>=3?'더 가공하거나 아래에서 납품 준비':`규격품 3장 이상이 목표예요 · 보관 ${kept}장`;
+    }
+    if(guided&&view==='result'&&state.recalled)copy='보관 슬롯으로 돌려놓거나 폐기할 수 있어요';
     $('bench-cue').textContent=copy;
     $('bench-cue').hidden=!copy;
     watchRoute(area?.querySelector('[data-pickup]')??null,area?.querySelector('[data-drop="'+destination+'"]')??null);
@@ -951,7 +990,7 @@
     practiceButton.hidden=!activity;
     practiceButton.textContent=activity ? activityLabels[activity] : '';
     $('bench-lot').hidden=!(feeding&&(state.rows.length>0||state.version===game.fundedVersion));
-    $('wafer-feed').querySelector('.transfer-help').hidden=!guided;
+    $('wafer-feed').querySelector('.transfer-help').hidden=!guided||!hasBlank||firstDay();
     $('feed-wafer-number').textContent=betweenWafers?'작업대':'웨이퍼 '+String(state.rows.length+1).padStart(2,'0');
     if(feeding){
       $('lot-stock').textContent=`원판 ${game.orderSpec(state).count-state.rows.length}장 · 보관 ${kept}장 · 폐기 ${state.rows.length-kept}장`;
@@ -1128,6 +1167,7 @@
       if(done)renderComparison();else scheduleInspection();
     }
     renderShop();renderGrowth();renderTutorial();renderBenchCue();renderDock();renderAccount();counters.refresh();
+    notebook.sync(view,busy||measuring||stale,runId,firstDay()&&!showWaferGuides());
   }
   function unavailable(){const host=$('cmp-scene');host.dataset.renderer='unavailable';$('scene-fallback').hidden=false;$('scene-fallback').textContent='3D를 사용할 수 없어 정지 개념도로 표시합니다. 게임은 계속 진행할 수 있습니다.';$('cmp-canvas').hidden=true;$('game-surface').hidden=false;$('game-surface').open=true;host.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);}
   function ensureScene(){if(sceneTried){scene?.resize();return;}sceneTried=true;try{scene=CMPScene.create({host:$('cmp-scene'),canvas:$('cmp-canvas'),fallback:$('scene-fallback'),detail:$('game-surface'),onUnavailable:unavailable});if(!scene)unavailable();else applyGrowthLook();}catch{unavailable();}}
@@ -1239,12 +1279,19 @@
     if(!journal.hidden)journal.textContent=(day.revenue>0||day.legacyIncome>0)
       ?'첫날 일지 · 내 연마기로 번 첫 납품 대금이다. 다음 주문에 쓸 패드 값부터 남겨 두자.'
       :'첫날 일지 · 매출 칸에 0을 적고 문을 닫았다. 공방 열쇠는 내 주머니에 있다. 내일 다시 열고, 첫 장부터 재 보자.';
-    if(growthMode)journal.textContent=state.growthContext?.final&&!course.finalPassed?'최종 의뢰 재도전 · '+CMPGrowthCourse.finalResult(state).message:CMPGrowthCourse.status(course,growth,learning,state).hint;
+    if(growthMode){
+      const daily=CMPNotes.review(recallSessions().filter(s=>CMPOperationRisk.dayOf(s)===businessDay().day));
+      journal.textContent=state.growthContext?.final&&!course.finalPassed?'최종 의뢰 재도전 · '+CMPGrowthCourse.finalResult(state).message:daily.note;
+      const read=document.createElement('button');
+      read.type='button';read.id='read-daily';read.textContent='내 기록 ↗';
+      read.addEventListener('click',()=>notebook.open('review'));
+      journal.append(' ',read);
+    }
     if(growthMode){
       const earnedToday=recallSessions().filter(session=>story.specialOrder(session)&&
         Math.floor(session.growthContext.sequence/3)+1===businessDay().day)
         .map(session=>story.evaluation(session)).filter(badge=>badge?.achieved);
-      if(earnedToday.length)journal.textContent='오늘의 배지 · '+earnedToday.map(b=>b.badge).join(' / ')+' — '+journal.textContent;
+      if(earnedToday.length)journal.prepend('배지 · '+earnedToday.map(b=>b.badge).join(' / ')+' — ');
       if(growth.operating.some(r=>r.settled&&r.day===day.day&&r.processed>0&&r.good<3)){
         const button=document.createElement('button');
         button.id='closing-assist';button.type='button';
@@ -1272,7 +1319,8 @@
     clearTimeout(inspectionTimer);inspectionTimer=null;
     handlingPlayer.cancel();busy=measuring=false;transferMode='idle';transferFrame=null;player.reset();
     state=draftOrder(index);runId=crypto.randomUUID();controlDraft=null;accepted=false;if(growthMode)microgames=CMPGrowthCourse.deck(state,microgames);
-    openingRead=false;speechLines=null;guidePreference=null;
+    openingRead=false;speechLines=null;
+    if(!firstDay())guidePreference=null;
     $('commission-board').open=$('counter-history').open=false;
     input=game.manualTuning(state)?game.openingControls(state).input:game.settings();fillSettings();$('duration').value=startingDuration();
     $('duration-slider').value=$('duration').value;
@@ -1341,6 +1389,7 @@
     play(spec,operation,onContinue){
       CMPArcade.play(spec.kind,{opener:$('process'),waferNumber:spec.number,input:spec.run.input,
         day:CMPOperationRisk.dayOf(state),
+        orderNote:CMPNotes.brief(state,spec.kind,spec.run),
         padHelp:spec.kind==='surface'&&spec.retries>0,operation,onContinue});
     },
     apply(run,discarded){
@@ -1379,6 +1428,7 @@
   }
   function startWafer(){
     if(!readyToPolish() || document.querySelector('dialog[open]') || !validate())return;
+    notebook.hide();
     const orderRun=runId, processed=state.rows.length;
     const run={type:'run',duration:Number($('duration').value),input:readSettings(),endpointEnabled:$('endpoint-enabled').checked};
     const rinse=microgames[0]==='rinse';
@@ -1412,6 +1462,7 @@
       CMPArcade.play(microgames[0],{
         opener:$('process'),waferNumber:processed+1,input:run.input,
         day:growthMode?businessDay().day:null,
+        orderNote:growthMode?CMPNotes.brief(state,microgames[0],run):'',
         continueLabel:(rinse?'세정 완료':'연마 시작')+(fee?' · −'+fee+' P':''),
         onContinue:startPolishing
       });
@@ -1462,6 +1513,12 @@
     turn=null;
     if(changed)timeDial.dispatchEvent(new Event('change',{bubbles:true}));
   });
+  function showComparison(id){
+    if(stale||busy||view!=='setup'||!growthMode)return;
+    if(!$('game-error').hidden||!$('duration').validity.valid){notebook.hide();return;}
+    notebook.compare(id,input,$('duration').valueAsNumber);
+  }
+  $('game-form').addEventListener('input',event=>showComparison(event.target.id.replace(/^g-/,'').replace(/-slider$/,'')));
   $('endpoint-enabled').addEventListener('change',updateEstimate);
   // Fine taps still move by a single second. Holding repeats without writing a
   // whole campaign snapshot on every tick; release commits only the draft.
@@ -1472,7 +1529,7 @@
       const value=$('duration').valueAsNumber;
       const next=Math.min(240,Math.max(30,Math.round(Number.isFinite(value)?value:30)+Number(button.dataset.durationStep)));
       if(value===next)return false;
-      $('duration').value=next;timeDial.value=next;updateEstimate();
+      $('duration').value=next;timeDial.value=next;updateEstimate();showComparison('duration');
       return true;
     }
     function stop(event){
@@ -1629,7 +1686,10 @@
     waferInspector.hidden=false;
     source.setAttribute('aria-describedby','transfer-keys wafer-inspector');
     const anchor=source.getBoundingClientRect(), box=waferInspector.getBoundingClientRect();
-    const gap=8, above=anchor.top-box.height-gap;
+    const gap=8, below=anchor.bottom+gap+25;
+    // Keep the measurement and the pointer to the next drag visible together.
+    const above=source.hasAttribute('data-teach')&&below+box.height<innerHeight-gap?
+      below:anchor.top-box.height-gap;
     waferInspector.style.left=`${Math.max(gap,Math.min(innerWidth-box.width-gap,anchor.left+(anchor.width-box.width)/2))}px`;
     waferInspector.style.top=`${above>=gap?above:Math.max(gap,Math.min(innerHeight-box.height-gap,anchor.bottom+gap))}px`;
   }
@@ -1688,6 +1748,11 @@
   $('guide-focus').addEventListener('click',()=>{const t=CMPGuidance.tutorial(state,tutorial);if(!t)return;$('first-order-guide').hidePopover();
     if(t.action==='use-recommendation' && focusMode){focusMode=false;render();}
     const control=['measure','advance'].includes(t.action)?transferSource():$(t.action);control.scrollIntoView({block:'center',behavior:motion.matches?'auto':'smooth'});control.focus({preventScroll:true});});
+  $('day-guide-toggle').addEventListener('click',()=>{
+    if(stale||!firstDay())return;
+    guidePreference=!showWaferGuides();
+    save();render();settingsDialog.close();
+  });
   $('restart-guide').addEventListener('click',()=>{
     if(stale)return;
     guidePreference=!showWaferGuides();
@@ -1700,7 +1765,7 @@
   document.querySelectorAll('[data-scene-view]').forEach(b=>b.addEventListener('click',()=>scene?.setView(b.dataset.sceneView)));$('scene-cutaway').addEventListener('change',()=>scene?.setCutaway($('scene-cutaway').checked));$('scene-transparent').addEventListener('change',()=>scene?.setTransparent($('scene-transparent').checked));$('scene-zoom-in').addEventListener('click',()=>scene?.zoom(.85));$('scene-zoom-out').addEventListener('click',()=>scene?.zoom(1.15));
   document.addEventListener('visibilitychange',()=>{if(document.hidden)shop.ready();if(document.hidden&&(busy||measuring))finishVisual();if(document.hidden&&view==='inspection')finishInspection();});motion.addEventListener('change',()=>{if(motion.matches)shop.ready();if(motion.matches&&(busy||measuring))finishVisual();if(motion.matches&&view==='inspection')finishInspection();});window.addEventListener('pagehide',e=>{if(preRinse)preRinse.open=()=>{};closeWorkActivities();if(busy||measuring)finishVisual();shop.destroy();clearTimeout(inspectionTimer);inspectionTimer=null;if(!e.persisted)scene?.dispose();});window.addEventListener('pageshow',e=>{if(e.persisted){shop.ready();if(pendingOperation&&!stale)operationUI.restore(pendingOperation);if(view==='inspection')scheduleInspection();}});
   // A second tab must never silently overwrite a more recent campaign.
-  window.addEventListener('storage',e=>{if(e.key===saveKey){transfers.reset();stale=true;handbook.cancel();courseView.cancel();closeWorkActivities();if(prologue.open)prologue.close();if($('game-help').open)$('game-help').close();clearTimeout(inspectionTimer);inspectionTimer=null;if(busy||measuring)finishVisual();notice('다른 탭에서 게임이 변경되었습니다. 이 탭을 새로고침해 최신 진행을 불러오세요.');document.querySelectorAll('#factory-main button,#factory-main input').forEach(el=>el.disabled=true);upgradeUI?.render();}});
+  window.addEventListener('storage',e=>{if(e.key===saveKey){transfers.reset();stale=true;refreshGuide();handbook.cancel();courseView.cancel();closeWorkActivities();if(prologue.open)prologue.close();if($('game-help').open)$('game-help').close();clearTimeout(inspectionTimer);inspectionTimer=null;if(busy||measuring)finishVisual();notice('다른 탭에서 게임이 변경되었습니다. 이 탭을 새로고침해 최신 진행을 불러오세요.');document.querySelectorAll('#factory-main button,#factory-main input').forEach(el=>el.disabled=true);upgradeUI?.render();}});
   $('toggle-focus').addEventListener('click',()=>{focusMode=!focusMode;render();$('toggle-focus').focus({preventScroll:true});});
   $('return-blank').addEventListener('click',()=>{if(view==='setup'&&!busy&&!stale){setView('feed');save();}});
   $('request-support').addEventListener('click',()=>{if(stale||accepted||view!=='brief')return;try{growth=campaign.support(growth,runId);state=draftOrder(state.order);save();render();}catch(error){notice(error.message);}});

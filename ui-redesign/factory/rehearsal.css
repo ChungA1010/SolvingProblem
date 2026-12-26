@@ -28,6 +28,76 @@
   #game-help .walkthrough-screen { width:min(100%,64dvh); margin:auto; }
   .factory #lesson-copy { min-height:0; }
 }
+/* First shift: a single pointer on the live controls, never a second hit area. */
+.factory #next-move {
+  position:fixed; z-index:900; pointer-events:none; user-select:none;
+  box-sizing:border-box; max-width:min(calc(100vw - 20px),315px);
+  padding:8px 14px; color:#273e34; background:#ffdf8e;
+  border:2px solid #473a26; border-radius:13px; box-shadow:0 3px 0 #46351d38;
+  text-align:center; font:750 15px/1.35 'Pretendard Variable',sans-serif; word-break:keep-all;
+}
+.factory #next-move::after {
+  content:''; position:absolute; width:12px; height:12px; left:calc(var(--point) - 8px);
+  background:#ffdf8e; border:solid #473a26; border-width:0 2px 2px 0;
+  bottom:-8px; transform:rotate(45deg);
+}
+.factory #next-move[data-side=below]::after { top:-8px; bottom:auto; transform:rotate(225deg) }
+.factory #next-move[data-offscreen=true]::after { display:none }
+.factory #next-move[data-offscreen=true] span::before { content:'스크롤해서 보기 · ' }
+.factory:has(dialog[open],:popover-open,[data-leaving=true]) #next-move,
+.factory[data-carrying] #next-move { visibility:hidden }
+.factory[data-day-guide] :is(
+  [data-teach]:not(.anchor,.shipper-pickup),
+  [data-hb-unlock]:enabled,
+  #upgrades-done,[data-course-next]:enabled,#op-retry,#op-proceed,
+  dialog:is([data-phase=ready],[data-instrument-step=retry]) :is(#hl-start,#ep-start,#pm-start,#rinse-start,#polish-control-action),
+  #surface-round [data-coach=finish][data-tool=coarse] #wp-finish,
+  #surface-round [data-coach=coarse][data-tool=finish] #wp-coarse,
+  #surface-round [data-coach=judge] #wp-action,
+  #hl-continue,#ep-continue,#pm-continue,#rinse-continue,#polish-control-continue,#surface-round-continue
+):not(:disabled,[hidden]) {
+  outline:3px solid #ffc657!important;outline-offset:3px;
+  animation:guide-glow 1.65s ease-in-out infinite;
+}
+.factory[data-day-guide] #cmp-handbook:has([data-hb-unlock]:disabled) :is([data-choice] span,[data-touch-choice]){
+  outline:2px solid #d99029;outline-offset:2px;
+}
+.factory[data-day-guide] #cmp-handbook [data-hb-unlock]:enabled {background:#ffcf73;color:#342a17}
+.factory[data-day-guide] [data-teach=parcel] .shipper-render {filter:drop-shadow(0 0 4px #ffd071) drop-shadow(0 0 2px #ffca65)}
+.factory[data-day-guide] .gesture-trail { border-top-color:#ffdf8e }
+.factory[data-day-guide] .gesture-trail::before {width:13px;height:13px;top:-8px;background:#ffcf61;border:2px solid #443321}
+@keyframes guide-glow {50%{outline-offset:5px}}
+.factory #game-help:not(.first-preview) #first-day-intro {display:none}
+.factory #game-help #first-day-intro {margin:0 0 11px; font-size:14px;line-height:1.45;word-break:keep-all}
+.factory #game-help .walkthrough-screen { width:min(100%,52dvh * 1.58);margin:auto }
+.factory #lesson-film {aspect-ratio:1200/760}
+.factory #lesson-cursor {
+  position:absolute; left:var(--x);top:var(--y);pointer-events:none;
+  width:clamp(17px,4.5%,28px); aspect-ratio:1; border-radius:50%;
+  background:#ffd67177;box-shadow:0 0 0 2px #503419,0 0 0 5px #ffca56;
+  transform:translate(-50%,-50%);animation:demo-pointer 2s ease-in-out infinite;
+}
+.factory #lesson-cursor::after{
+  content:'';position:absolute;top:45%;left:45%;width:17px;height:23px;
+  background:#fffcef;clip-path:polygon(0 0,100% 60%,61% 64%,84% 92%,63% 100%,38% 72%,10% 100%);
+}
+@keyframes demo-pointer{0%,20%{left:var(--x);top:var(--y)}75%,100%{left:var(--to-x);top:var(--to-y)}95%{opacity:.42}}
+.factory[data-day-guide] #course-review:not([data-correct=true]) [data-course-choices]:not(:empty)::before{
+  content:'답 하나를 고른 뒤 다음으로 넘어가요';grid-column:1/-1;font-size:14px;font-weight:700;color:#725022;
+}
+.factory #game-help.lesson-paused #lesson-cursor {animation-play-state:paused}
+.factory #game-help :is(#lesson-prev,#lesson-next) {width:32px;height:32px;padding:0;background:#f1e9d1;border:1px solid #bcaf8a;border-radius:9px;font-size:22px;line-height:1;color:#314838}
+.factory #game-help :is(#lesson-prev,#lesson-next):disabled {opacity:.4}
+.factory #game-help .walkthrough-actions {gap:7px}
+.factory #game-help #lesson-time {min-width:39px;text-align:center}
+@media (max-width:520px){
+ .factory #game-help #lesson-done {width:100%;margin-top:4px}
+ .factory #game-help .walkthrough-actions {justify-content:center}
+ .factory #next-move {font-size:13px; padding:6px 9px;max-width:min(84vw,245px)}
+}
+@media(prefers-reduced-motion:reduce) {
+ .factory[data-day-guide] :is(button,input),.factory #lesson-cursor {animation:none!important}
+}
 .factory #workshop-prologue {
   --ink:#292620; --paper:#f8efe4; --accent:#a5a779; --olive-dark:#555a39; --gap:clamp(5px,.85vmin,12px);
   position:fixed; inset:0; margin:0; padding:0; box-sizing:border-box; width:100%; max-width:none;

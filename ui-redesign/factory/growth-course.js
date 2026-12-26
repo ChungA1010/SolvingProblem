@@ -46,7 +46,7 @@
     // These are variants of the scheduled visits, not extra customers or paid runs.
     const special=p.scheduleVersion===2&&!final&&[4,6,9,13,15,17,18].includes(slotFor(sequence));
     return {order,context:{version:2,sequence,final,tuningVersion:3,slurryCostVersion:2,
-      ...(special?{commissionVersion:1}:{})}};
+      ...(special?{commissionVersion:[1,4].includes(order)?2:1}:{})}};
   }
   function position(p,credited,currentSettled=false){
     const index=Math.max(0,credited-(currentSettled?1:0));

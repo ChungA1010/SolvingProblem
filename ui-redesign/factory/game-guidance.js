@@ -106,6 +106,37 @@
       (up?'예상 미달 · 초록 띠까지 + 누르기':'예상 초과 · 초록 띠까지 − 누르기');
     return {action:up?'increase':'decrease',text};
   }
+  // A hint describes the next available action, not a separate tutorial state.
+  // In particular, no hint depends on the hidden result of an unmeasured wafer.
+  function dayGuide(s,station,{input,seconds,task,openingRead,last,ready,invalid}={}){
+    const spec=g.orderSpec(s),kept=g.lotRows(s).length,number=s.rows.length+1;
+    const tip=(target,text)=>({target,text});
+    if(station==='brief')return openingRead?tip('accept','주문을 받고 작업대로 가요'):tip('talk','계속 듣기를 눌러 주문을 확인해요');
+    if(station==='settled')return tip('talk',last?'인사를 마치고 다음으로 가요':'손님의 이야기를 계속 들어요');
+    if(station==='inspection')return g.inspectionDone(s)?tip('ship',kept?'검사 완료! 상자를 들고 카운터로 가요':'납품할 장이 없어요. 주문을 마쳐요'):null;
+    if(station==='handover')return tip('parcel','상자를 손님 앞으로 끌어 주세요');
+    if(station==='feed'){
+      if(number>spec.count)return tip('finish',kept?'보관한 '+kept+'장을 검사해요':'원판을 다 썼어요. 주문을 마쳐요');
+      if(s.wallet<g.prices(s).run)return tip('finish',kept?'남은 돈이 부족해요. 보관한 장을 검사해요':'가공비가 부족해요. 주문을 마쳐요');
+      return tip('load',number===1?'맨 위 웨이퍼를 패드로 끌어요':number+'번째 원판을 패드로 끌어요');
+    }
+    if(station==='result'){
+      const row=s.rows[(s.recalled||s.rows.length)-1];
+      if(!row)return null;
+      if(s.recalled)return tip('store','꺼낸 웨이퍼를 보관 슬롯으로 돌려놓아요');
+      if(!row.measured&&measureCue(s,row))return tip('measure','측정기로 끌어 실제 값을 봐요 · '+spec.measureCost+' P');
+      return tip('store',row.measured?'측정한 웨이퍼를 보관 슬롯으로 끌어요':'오른쪽 보관 슬롯에 넣어요');
+    }
+    if(station!=='setup')return null;
+    if(invalid)return tip('invalid','표시된 입력 범위를 확인해요');
+    if(!ready)return tip('budget','가공비가 부족해요. 원판을 돌려놓거나 비용을 낮춰요');
+    const rate=g.estimate(s,input),zone=g.quality(rate*seconds/60,spec);
+    if(zone==='good')return tip('run','초록 띠 안이에요. ‘'+task+'’ 시작!');
+    const up=zone==='under',limit=up?240:30;
+    if(g.quality(rate*limit/60,spec)===zone)return tip('flow',up?'유량을 오른쪽으로 올려요':'유량을 왼쪽으로 낮춰요');
+    const goal=g.recommendation(s,input);
+    return tip(up?'plus':'minus',(up?'＋':'−')+' 버튼을 길게 눌러 '+goal+'초 근처로 맞춰요');
+  }
   function timeDirection(quality,seconds){
     if(quality==='under')return seconds>=240?'최대 240초예요. 회전이나 유량을 조절해 보세요.':'시간을 늘려 보세요.';
     return seconds<=30?'최소 30초예요. 회전이나 유량을 조절해 보세요.':'시간을 줄여 보세요.';
@@ -177,5 +208,5 @@
     else advice='이번에는 모두 규격 안이었어요. 다음 주문에서는 더 좁은 허용 오차와 장비 상태에 맞춰 측정 시점을 선택해보세요.';
     facts.push({title:'다음 판단',text:advice});return facts;
   }
-  return Object.freeze({tutorial,debrief,rules,firstComparison,measurementFeedback,secondWaferHint,planComparison,playbackSpeed,measureCue,timeCue,setupCue});
+  return Object.freeze({dayGuide,tutorial,debrief,rules,firstComparison,measurementFeedback,secondWaferHint,planComparison,playbackSpeed,measureCue,timeCue,setupCue});
 });

@@ -41,7 +41,7 @@
       r('[data-course-day]').textContent=`${day}일차 작업 일지 · ${label}`;
       r('#course-title').textContent=question.title;
       r('[data-course-scene]').textContent=question.scene;
-      r('[data-course-art]').innerHTML=question.numeric?`<svg viewBox="0 0 320 110" aria-hidden="true"><text x="12" y="20">120초 → 100 nm 제거</text><rect x="12" y="30" width="160" height="20" rx="3" fill="#8ba581"/><text x="12" y="76">다음 장 목표 150 nm</text><rect x="12" y="85" width="240" height="12" rx="3" fill="#cf9d62"/></svg>`:CMPHandbook.illustration(question.topic);
+      r('[data-course-art]').innerHTML=root.CMPShiftDiagram(question.id);
       const choices=r('[data-course-choices]');choices.replaceChildren();
       for(const [index,text]of (question.choices||[]).entries()){
         const button=document.createElement('button');button.type='button';button.textContent=text;button.dataset.courseChoice=index;

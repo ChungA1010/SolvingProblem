@@ -108,6 +108,7 @@ function lessonFlow(kind,{growthMode=true,index=0,completed=[]}={}){
   let gate;
   const ctx={
     $,growthMode,game:g,state:fresh(),controlDraft:null,runId:'first',view:'brief',input:g.settings(),
+    notebook:{hide(){}},CMPNotes:require('../operator-notes.js'),
     stale:false,busy:false,measuring:false,accepted:false,openingRead:true,microgames:[kind],
     CMPConcepts:concepts,learning:concepts.restore({version:1,completed}),CMPThreeDays:base,
     businessDay:()=>({day:1,index}),draftOrder:()=>ctx.state,startingDuration:()=>120,

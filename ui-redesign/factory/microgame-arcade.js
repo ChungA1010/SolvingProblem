@@ -93,7 +93,7 @@
   }
   function openGame(kind, options) {
     if(options.day)options={...options,challenge:challenge(options.day)};
-    root.CMPMiniResults?.setOperation(options.operation);
+    root.CMPMiniResults?.setOperation(options.operation,options.orderNote);
     if (kind === 'pressure') root.CMPPolishControl.open(options);
     else if (kind === 'surface') root.CMPSurfacePractice.openRound(options);
     else if (kind === 'landing') root.CMPHeadLanding.open(options);

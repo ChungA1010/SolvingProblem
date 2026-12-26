@@ -58,9 +58,9 @@
     rush:{name:'긴급',badge:'납기 달인',limit:95,
       condition:'장당 실제 연마 95초 이하',
       hint:'회전을 높이면 같은 양을 더 짧은 시간에 깎을 수 있어요. 자동 정지는 실제로 멈춘 시간으로 봐요.'},
-    budget:{name:'저비용',badge:'원가 절감',limit:12,
-      condition:'장당 가공비 12 P 이하',
-      hint:'유량과 압력을 낮춰 비용을 보고 회전과 시간을 맞춰 보세요. 측정·정비비는 제외해요.'},
+    budget:{name:'저비용',badge:'원가 절감',limit:17,
+      condition:'장당 가공비 17 P 이하',
+      hint:'유량을 낮추고 시간을 맞춰 보세요. 등급·복구비는 포함하고 측정·정비비는 빼요.'},
     precision:{name:'정밀',badge:'정밀 한 세트',duration:150,limit:3,
       condition:'각 150초 설정 · 3장 간 차이 3 nm 이하',
       hint:'회전과 유량으로 목표에 가까이 간 뒤 압력으로 미세 조절해요. 150초로 설정한 규격품 중 제거량이 가장 가까운 세 장을 비교해요.'}
@@ -75,11 +75,14 @@
     3:['precision','온도 센서 세 개','연마 시간을 통일해서 온도 센서 세 개를 비교하려고요.','시편 간 차이가 작아서 센서끼리 비교하기 좋겠어요.']
   };
   function specialOrder(state){
-    if(state?.growthContext?.commissionVersion!==1||state.growthContext.final)return null;
+    if(![1,2].includes(state?.growthContext?.commissionVersion)||state.growthContext.final)return null;
     const variant=variants[state.order];
     if(!variant)return null;
     const [kind,title,reason,thanks]=variant;
-    return {kind,title,reason,thanks,...commissions[kind]};
+    // A replay or an accepted order keeps the price printed on its original slip.
+    const terms=kind==='budget'&&state.growthContext.commissionVersion===1
+      ?{...commissions.budget,limit:12,condition:'장당 가공비 12 P 이하'}:commissions[kind];
+    return {kind,title,reason,thanks,...terms};
   }
   function goalLabel(index,state){
     const special=specialOrder(state);

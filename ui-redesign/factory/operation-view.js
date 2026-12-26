@@ -110,6 +110,8 @@
         const delta=bill.delta;
         strip.textContent=(current.retries?'복구 성공':result.grade+'등급')+' · '+
           (delta>0?'추가 '+delta+' P':delta<0?'소모품 '+(-delta)+' P 절약':'추가 비용 없음');
+        const request=root.CMPCustomers?.specialOrder(session());
+        if(request?.kind==='budget')strip.textContent+=' · '+bill.fee+' / '+request.limit+' P '+(bill.fee<=request.limit?'이내':'초과');
         pick(dialog,continueSelector).textContent=(current.kind==='rinse'?'세정 완료':'연마 시작')+' · −'+bill.fee+' P';
       }else{
         const next=rules.critical(policy(),current.kind,r)?'critical':current.retries&&policy().single?'lost':'choice';
@@ -210,7 +212,9 @@
         const retryTotal=direct?Math.max(direct.fee,loss?.fee||0):0;
         if(direct)button('retry','직접 복구 · '+(p.single?'성공 시 ':'')+(cost?cost+' P':'무료'),
           p.repair+' · '+(p.single?'실패 시 '+(loss.fee-fee())+' P + 폐기':!cost?'주문당 1회':'같은 종목 재도전'),retry,retryTotal>s.wallet);
-        button('auto','자동 복구 · '+p.automatic+' P',(kind==='rinse'?'자동 세정 · 총 ':'즉시 복구 후 연마 · 총 ')+auto.fee+' P',()=>commit('auto'),auto.fee>s.wallet);
+        const budget=root.CMPCustomers?.specialOrder(s);
+        const caution=budget?.kind==='budget'&&auto.fee>budget.limit?' · 예산 초과':'';
+        button('auto','자동 복구 · '+p.automatic+' P','재도전 생략 · 총 '+auto.fee+' P'+caution,()=>commit('auto'),auto.fee>s.wallet);
         button('discard','폐기하기','현재 원판 1장 포기',()=>{save('scrap');show();});
       }else if(passed){
         button('proceed',kind==='rinse'?'세정 완료':'연마 시작','총 '+quote(choice(passAction())).fee+' P',proceed);

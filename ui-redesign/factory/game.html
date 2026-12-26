@@ -10,7 +10,11 @@
 <link rel="stylesheet" href="./head-landing.css"><script src="./head-landing.js" defer></script>
 <link rel="stylesheet" href="./microgame-arcade.css"><script src="./microgame-arcade.js" defer></script>
 <script src="./workshop-resume.js" defer></script>
-<link rel="stylesheet" href="./microgame-view.css"><script src="./microgame-view.js" defer></script><script src="./engine.js" defer></script><script src="./factory-upgrades.js" defer></script><script src="./game-model.js" defer></script><script src="./campaign-model.js" defer></script><script src="./game-guidance.js" defer></script><script src="./customer-story.js" defer></script><script src="./customer-dialogue.js" defer></script><script src="./counter.js" defer></script><script src="./polish.js" defer></script><script src="./scene-model.js" defer></script><script src="./scene-parts.js" defer></script><script src="./cmp-scene.js" defer></script><script src="./counter-scene.js" defer></script><script src="./workshop-view.js" defer></script><script src="./handling-model.js" defer></script><script src="./install-model.js" defer></script><script src="./installation-view.js" defer></script><script src="./upgrade-view.js" defer></script><script src="./workpiece-transfer.js" defer></script><link rel="stylesheet" href="./rehearsal.css"><script src="./game-rehearsal.js" defer></script><link rel="stylesheet" href="./handbook.css"><script src="./concept-learning.js" defer></script><script src="./handbook-art.js" defer></script><script src="./handbook.js" defer></script><link rel="stylesheet" href="./course.css"><script src="./three-day-course.js" defer></script><script src="./growth-course.js" defer></script><script src="./ending-report.js" defer></script><script src="./course-view.js" defer></script><script src="./game.js" defer></script><style>
+<link rel="stylesheet" href="./microgame-view.css"><script src="./microgame-view.js" defer></script><script src="./engine.js" defer></script><script src="./factory-upgrades.js" defer></script><script src="./game-model.js" defer></script><script src="./campaign-model.js" defer></script><script src="./game-guidance.js" defer></script><script src="./customer-story.js" defer></script><script src="./customer-dialogue.js" defer></script><script src="./counter.js" defer></script><script src="./polish.js" defer></script><script src="./scene-model.js" defer></script><script src="./scene-parts.js" defer></script><script src="./cmp-scene.js" defer></script><script src="./counter-scene.js" defer></script><script src="./workshop-view.js" defer></script><script src="./handling-model.js" defer></script><script src="./install-model.js" defer></script><script src="./installation-view.js" defer></script><script src="./upgrade-view.js" defer></script><script src="./workpiece-transfer.js" defer></script><link rel="stylesheet" href="./rehearsal.css"><script src="./game-rehearsal.js" defer></script><link rel="stylesheet" href="./handbook.css"><script src="./concept-learning.js" defer></script><script src="./handbook-art.js" defer></script><script src="./handbook.js" defer></script><link rel="stylesheet" href="./course.css"><script src="./three-day-course.js" defer></script><script src="./growth-course.js" defer></script><script src="./ending-report.js" defer></script><script src="./course-view.js" defer></script><link rel="stylesheet" href="./operator-notes.css">
+<script src="./shift-diagrams.js" defer></script>
+<script src="./operator-notes.js" defer></script>
+<script src="./operator-view.js" defer></script>
+<script src="./game.js" defer></script><style>
 /* Keep the budget visible inside the compact workbench forecast. */
 #work-screen #game-form #time-budget:not([hidden]){display:block;margin:5px 0 0;font-size:11px;line-height:1.45;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;letter-spacing:-.015em;color:#355c44}
 #work-screen #game-form #time-budget[data-status="over"]{color:#865116}
@@ -136,6 +140,7 @@
 <dialog id="cmp-handbook" aria-labelledby="handbook-title">
   <header class="hb-header">
     <h2 id="handbook-title"><svg viewBox="0 0 26 24" aria-hidden="true"><path d="M13 6C9 3 5 3 2 4v15c3-1 8 0 11 2 3-2 8-3 11-2V4c-3-1-7-1-11 2Zm0 0v15M5 8l5 1.2M5 12l5 1.2M21 8l-5 1.2M21 12l-5 1.2"/></svg>CMP 개념서</h2>
+    <button type="button" data-open-operator="work" hidden>운영 수첩</button>
     <button type="button" data-hb-menu aria-expanded="false" aria-controls="hb-index">목차 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>
     <button type="button" data-hb-close aria-label="개념서 닫기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button>
   </header>
@@ -281,8 +286,10 @@
   <div class="settings-heading"><div><h2 id="settings-title">게임 설정</h2><p id="settings-shift"></p></div><button id="close-settings" aria-label="설정 닫기" type="button" autofocus>×</button></div>
   <p id="course-status"></p><section id="growth-status" hidden><h3>공방 성장 목표</h3><p id="growth-profit"></p><progress id="growth-progress" max="4000" value="0" aria-label="누적 영업이익 목표"></progress><ul id="growth-checks"></ul><p id="growth-hint"></p><button id="growth-assist" type="button" class="game-secondary" hidden>이동 안내와 시간 조절 도움 켜기</button><p class="paper-note">납품 대금에서 가공·측정·정비비를 뺀 실적이에요. 장비 구매로 줄지 않고 지원금으로 늘지 않아요.</p><div id="commission-badges" hidden></div></section><nav class="settings-actions" aria-label="게임 메뉴">
     <button id="bench-order" type="button" aria-haspopup="dialog" hidden>주문서</button>
+    <button type="button" data-open-operator="work" aria-haspopup="dialog" hidden>공방 운영 수첩</button>
     <button id="review-concepts" type="button" aria-haspopup="dialog">개념 학습 다시 보기</button>
     <button id="open-help" type="button" aria-haspopup="dialog">플레이 방법</button>
+    <button id="day-guide-toggle" type="button" hidden aria-pressed="true">첫날 안내 끄기</button>
     <button id="toggle-pace" type="button" aria-label="반복 연마 3배속" aria-pressed="true" hidden>반복 연마 3배속</button>
     <button id="open-microgames" type="button" aria-haspopup="dialog">미니게임 골라 하기</button>
     <a id="surface-practice-link" href="#surface-practice" aria-haspopup="dialog">웨이퍼 연마·표면 검사 연습</a>
@@ -347,12 +354,15 @@
     <footer><span id="prologue-count" aria-label="현재 페이지">1 / 2</span><span id="prologue-scene">면접이 끝난 저녁</span><button id="prologue-prev" type="button" disabled>이전 컷</button><button id="prologue-done" type="button" class="game-primary">다음 컷 →</button></footer>
   </article>
 </dialog>
+<div id="next-move" role="status" aria-live="polite" aria-atomic="true" hidden><span></span></div>
 <dialog id="game-help" class="game-dialog" aria-labelledby="manual-title">
   <header class="walkthrough-heading"><h2 id="manual-title">조작안내</h2><button id="close-help" type="button" aria-label="안내 닫기">×</button></header>
+  <p id="first-day-intro">첫날 세 주문은 다음에 누를 버튼과 웨이퍼를 옮길 곳을 노란 표시로 알려드려요.</p>
   <div class="walkthrough-screen">
-    <video id="lesson-film" muted playsinline preload="auto" aria-label="실제 공방에서 웨이퍼 한 장을 주문받아 납품하는 시연" aria-describedby="lesson-copy"></video>
+    <img id="lesson-film" width="1200" height="760" alt="" aria-describedby="lesson-copy">
+    <span id="lesson-cursor" aria-hidden="true"></span>
   </div>
   <nav id="lesson-chapters" aria-label="다시 볼 장면"></nav>
-  <p id="lesson-copy"></p><p id="lesson-media-note" role="status" hidden>영상을 열 수 없어요. 위의 단계를 선택해 조작 방법을 볼 수 있어요.</p>
-  <div class="walkthrough-actions"><button id="lesson-play" type="button"></button><span id="lesson-time" aria-hidden="true"></span><button id="lesson-done" type="button" class="game-primary">첫 주문 시작 →</button></div>
+  <p id="lesson-copy" aria-live="polite"></p><p id="lesson-media-note" role="status" hidden>그림을 불러오지 못했어요. 이전·다음 버튼으로 안내를 읽어 보세요.</p>
+  <div class="walkthrough-actions"><button id="lesson-prev" type="button" aria-label="이전 장면">‹</button><span id="lesson-time"></span><button id="lesson-next" type="button" aria-label="다음 장면">›</button><button id="lesson-play" type="button"></button><button id="lesson-done" type="button" class="game-primary">첫 주문 시작 →</button></div>
 <details class="copy-details"><summary>비용과 게임 규칙</summary><ol><li><b>찾아온 손님과 이야기해요.</b><p>말풍선에서 ‘의뢰서 펼치기’를 눌러 주문 조건을 확인하세요. 주문을 받은 뒤 투입 슬롯의 웨이퍼를 연마 패드 위로 끌어 놓으세요.</p></li><li><b>시간을 정하고 연마해요.</b><p>예상 제거량과 목표 범위를 보고 시간을 정해요. 압력·회전·유량도 바꿀 수 있어요. 새 장마다 연마 미니게임 하나를 맡아요. <span data-rule-operations>실패하면 같은 종목에 다시 도전할 수 있어요.</span> ‘미니게임 골라 하기’에서는 일곱 종목 모두 무료로 연습할 수 있어요.</p></li><li><b>측정할지 결정해요.</b><p>연마 후 패드에서 측정기로 끌면 스캔해요. 패드나 측정기에서 보관 슬롯으로 옮기거나 갈색 폐기함에 버릴 수 있어요. 폐기한 장의 가공비는 돌려받지 못해요. <span data-rule-actions>주문별 추가 행동을 확인하세요.</span></p></li><li><b>물량을 정해 납품해요.</b><p>작업대에서 보관한 물량만 먼저 검사하거나 다음 원판을 올릴 수 있어요. 보관함의 각 층에서 원하는 장을 측정기 또는 바닥 폐기함으로 옮길 수 있어요. 마지막 원판을 사용한 뒤에도 납품 준비 전까지 보관함을 정리할 수 있어요. 카운터의 상자를 손님에게 끌어다 건네세요. <span id="help-payout">가공 시작 시 10 P 사용. 납품 시 규격 안 1장당 100 P, 규격 밖은 0 P입니다.</span> 손님과 인사를 마치면 다음 손님이 와요. <span data-rule-campaign>현재 공방의 캠페인 규칙을 확인하세요.</span> 연마 패드와 컨디셔너, 종점 감지기의 효과를 비교해 보세요. 설치한 장비는 다음 주문부터 작동해요. 납품 성적과 관계없이 다음 주문으로 이어져요. 고객 추가 목표까지 달성하면 배지를 받습니다.</p></li></ol><p class="game-hint">게임 규칙은 학습을 위한 가정입니다. 실제 공정에서는 검사·정비를 임의로 생략하면 안 됩니다.</p></details><details class="copy-details"><summary>계산·3D 안내</summary><p id="help-calculation"></p><p id="help-measurement"></p><p>연마와 필수 검사는 추가 행동을 쓰지 않아요. <span data-rule-actions>추가 행동은 주문 규칙을 따릅니다.</span> 3D의 속도·막 두께는 설명용이며 실제 제거량은 측정·최종 검사에서 확인합니다. 재생·화면 이동은 결과나 자금을 바꾸지 않습니다.</p><p id="help-progression"></p><p class="game-hint">종점 감지기: 측정 보정 후 I단계 2장 / II단계 3장. 조건 변경·정비·재시작 뒤에는 재측정이 필요해요. 보정 대기 중에는 자동 정지하지 않습니다. 저장된 이전 도전은 당시 규칙을 유지해요.</p></details><button id="restart-guide" class="game-secondary" type="button">작업대 조작 표시</button></dialog><noscript>이 게임은 JavaScript가 필요합니다. 브라우저에서 JavaScript를 허용해주세요.</noscript></body></html>

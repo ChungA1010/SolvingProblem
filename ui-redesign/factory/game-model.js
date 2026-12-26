@@ -27,9 +27,9 @@
     assert(typeof raw.final==='boolean'&&(!raw.final||(raw.sequence>=20&&raw.sequence%3===2)),'최종 의뢰 순서 오류');
     assert(raw.tuningVersion===undefined||[1,2,3].includes(raw.tuningVersion),'조건 조절 규칙 버전 오류');
     assert(raw.slurryCostVersion===undefined||raw.tuningVersion===3&&raw.slurryCostVersion===2,'슬러리 비용 규칙 버전 오류');
-    assert(raw.commissionVersion===undefined||raw.commissionVersion===1,'특별 주문 버전 오류');
+    assert(raw.commissionVersion===undefined||[1,2].includes(raw.commissionVersion),'특별 주문 버전 오류');
     return {version:2,sequence:raw.sequence,final:raw.final,...(raw.tuningVersion!==undefined?{tuningVersion:raw.tuningVersion}:{}),...(raw.slurryCostVersion!==undefined?{slurryCostVersion:raw.slurryCostVersion}:{}),
-      ...(raw.commissionVersion===1&&!raw.final&&raw.slurryCostVersion===2?{commissionVersion:1}:{})};
+      ...(raw.commissionVersion&&!raw.final&&raw.slurryCostVersion===2?{commissionVersion:raw.commissionVersion}:{})};
   }
   function createGrowth(index,equipment,initialWallet,context){
     const s=createFunded(index,equipment,initialWallet);s.growthContext=growthContext(context);

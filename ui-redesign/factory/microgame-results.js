@@ -84,13 +84,20 @@
       expanded:!passes.length||misses>=2
     };
   }
-  let operation;
-  function setOperation(handler){operation=handler;}
+  let operation,orderNote;
+  function setOperation(handler,note){operation=handler;orderNote=note;}
   function watch(dialog,state){return sessions.get(dialog)?.operation?.watch(dialog,state);}
   function prepare(dialog,kind,context={},starting=false){
     dialog.querySelector('.mg-result')?.remove();
     const stats=experience(read().items,kind,context.live?'주문':'연습',!!context.assisted);
     globalThis.CMPMiniGuide?.prepare(dialog,kind,stats,starting,!!context.assisted,context.challenge);
+    dialog.querySelector('.mg-order-note')?.remove();
+    if(context.live&&orderNote&&(!starting||kind==='surface')){
+      const link=document.createElement('div');
+      link.className='mg-order-note';link.textContent=orderNote;
+      const anchor=dialog.querySelector('.mg-guide')||dialog.querySelector('.surface-practice-nav');
+      if(anchor)anchor.before(link);
+    }
     if(!starting)sessions.delete(dialog);
     dialog.querySelector('.op-strip')?.remove();
     if(dialog.dataset){delete dialog.dataset.risk;delete dialog.dataset.lockedResult;}

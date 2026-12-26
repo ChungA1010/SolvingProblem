@@ -9,6 +9,8 @@
     function unavailable(){if(!dialog.open)return;failed=true;$('install-canvas').hidden=true;$('install-fallback').hidden=false;$('install-loading').hidden=true;player.cancel();update(CMPInstall.frame(1));$('install-phase').textContent=previewOnly?'설치된 공방':'설치 완료';$('install-skip').hidden=true;$('install-replay').hidden=true;}
     function show({before,after,event,saved=true}={}){
       cleanup();const previousCanvas=$('install-canvas');previousCanvas.replaceWith(previousCanvas.cloneNode(false));const token=generation;failed=false;previewOnly=!event;const current=getAppearance();snapshot={before:before||current,after:after||current,item:event?CMPInstall.describe(event,after):{key:'overview',title:'지금의 내 공방',detail:'현재 배치'}};
+      const usage=event?.type==='buy'&&root.CMPNotes?.tools[event.id];
+      if(usage)snapshot.item={...snapshot.item,detail:'다음 주문부터 '+usage[1]+' · '+usage[2]};
       phase='';dialog.dataset.phase='loading';$('install-title').textContent=snapshot.item.title;$('install-caption').textContent=snapshot.item.detail;$('install-phase').textContent=previewOnly?'공방 둘러보기':'설치 준비';
       const appliesToOrders=previewOnly||Object.hasOwn(CMPUpgrades.catalog,event.id)||event?.id==='metrology';
       $('install-note').textContent=saved===false?'저장하지 못했어요. 창을 닫으면 구매 내역이 사라질 수 있어요.':
