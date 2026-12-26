@@ -161,6 +161,9 @@
     };
     $('parts').innerHTML = card('패드', pad, 351, ` · 교체 ${pads}회<br>실제 산업: 약 250장(100~400장)마다 교체`) +
       card('컨디셔너', cond, Math.round(C.condSeen), ` · 교체 ${conds}회<br>실제 산업: 약 50시간마다 교체`);
+    const i = r && h ? r.history.indexOf(h) : -1;
+    const used = i < 0 ? null : i === r.history.length - 1 ? r.summary.slurryL : Math.round(r.history.slice(0, i + 1).reduce((t, x) => t + x.seconds, 0) / 60 * C.slurryLpm * 10) / 10;
+    $('slurry').textContent = `슬러리 사용량 ${used == null ? '—' : used + ' L'} (유량 200 mL/min)`;
   }
   function renderCounts(H) {
     const m = H.filter(h => h.measured), ok = m.filter(h => h.ok).length;
@@ -174,10 +177,10 @@
     if (prev) { const d = s.score - prev.summary.score; out.push(`직전 전략(#${runs.length - 1})보다 점수 ${d >= 0 ? '+' : ''}${d}, 목표 안 ${s.ok - prev.summary.ok >= 0 ? '+' : ''}${s.ok - prev.summary.ok}장.`); }
     if (s.restWafers) out.push(`휴지 직후 ${s.restWafers}장 중 ${s.restOk}장 목표 안.` + (!st.restCut && s.restOk < s.restWafers ? ' 쉬고 난 첫 장은 빨리 깎이는데 제어기는 이걸 모릅니다. "휴지 후 첫 장 시간 단축"을 써 보세요.' : ''));
     else if (st.dummy && s.dummies) out.push(`더미 웨이퍼 ${s.dummies}장이 휴지 직후의 빠른 첫 장을 대신 깎았습니다. 제품 손실은 없지만 웨이퍼와 연마 시간이 더 들었습니다.`);
-    out.push(`운영 비용: 장비 정지 <b>${s.downMin}분</b>, 전력 <b>${s.kWh} kWh</b>(연마 29 kW, 대기 8 kW 기준), 시험·더미 웨이퍼 <b>${s.testWafers}장</b>.`);
+    out.push(`운영 비용: 장비 정지 <b>${s.downMin}분</b>, 전력 <b>${s.kWh} kWh</b>(연마 29 kW, 대기 8 kW 기준), 시험·더미 웨이퍼 <b>${s.testWafers}장</b>, 처리량 <b>시간당 ${s.throughput}장</b>, 슬러리 <b>${s.slurryL} L</b>.`);
     if (s.defects) out.push(`패드나 컨디셔너를 기록 최대치보다 오래 써서 불량이 <b>${s.defects}장</b> 나왔습니다. 실제 공장에서도 제거율과 균일도가 기준을 벗어나면 교체합니다.`);
     if (s.wasted >= 10) out.push(`남은 수명 ${s.wasted}%를 버리고 일찍 교체했습니다. 교체 비용은 수명에 나눠 매기므로, 일찍 바꿀수록 손해입니다.`);
-    if (st.pressure > C.pRef || st.pressure < C.pLow) out.push(`압력 ${st.pressure}은 기록 범위(251~270) 밖입니다. 실제 반응을 Preston 식으로 가정했는데 모델은 데이터 계수(0.68)를 계속 써서 예측이 빗나갑니다. ` + (st.period > 0 && st.period <= 2 ? '자주 측정해서 모델이 그 차이를 따라잡았습니다.' : '측정이 드물면 그 차이를 바로잡지 못합니다.') + ` 연마 시간은 ${s.minutes}분.` + (st.pressure > C.pRef ? ' 연마 시간이 줄어든 만큼 패드도 덜 닳았습니다(소모품 관리).' : ''));
+    if (st.pressure > C.pRef || st.pressure < C.pLow) out.push(`압력 ${st.pressure}은 기록 범위(251~270) 밖입니다. 실제 반응을 Preston 식으로 가정했는데 모델은 데이터 계수(0.68)를 계속 써서 예측이 빗나갑니다. ` + (st.period > 0 && st.period <= 2 ? '자주 측정해서 모델이 그 차이를 따라잡았습니다.' : '측정이 드물면 그 차이를 바로잡지 못합니다.') + ` 연마 시간은 ${s.minutes}분.` + (st.pressure > C.pRef ? ' 연마 시간이 줄어든 만큼 패드도 덜 닳고 슬러리도 덜 썼습니다.' : ''));
     if (st.gain > 1) out.push('보정 강도가 100%를 넘으면 예측보다 더 세게 고쳐서, 흔들림을 오히려 키웁니다.');
     if (st.restCut > 0.045) out.push(`휴지 후 ${Math.round(st.restCut * 1000) / 10}% 단축은 기록의 효과(+2.8%)보다 커서 오히려 덜 깎일 수 있습니다.`);
     if (st.rests && st.restMinutes < 9) out.push('8분 이하 휴지는 기록상 첫 장 효과가 없습니다. 이때 단축하거나 더미를 쓰면 손해입니다.');
@@ -201,7 +204,7 @@
   ];
   function renderQuests() { $('quests').innerHTML = QUESTS.map(([t], i) => `<li data-done="${done.has(i)}">${done.has(i) ? '✓' : '○'} ${t}</li>`).join(''); }
   function renderRuns(active) {
-    $('runs').innerHTML = runs.length ? runs.map((r, i) => `<tr data-i="${i}" ${i === active ? 'class="active"' : ''} title="${describe(r.strategy).replace(/<[^>]+>/g, '')}"><td>#${i + 1}</td><td>${r.summary.ok}/24</td><td>${r.summary.measures}회</td><td>${r.summary.downMin}분</td><td>${r.summary.kWh}</td><td><b>${r.summary.score}</b></td></tr>`).join('')
+    $('runs').innerHTML = runs.length ? runs.map((r, i) => `<tr data-i="${i}" ${i === active ? 'class="active"' : ''} title="${describe(r.strategy).replace(/<[^>]+>/g, '')}"><td>#${i + 1}</td><td>${r.summary.ok}/24</td><td>${r.summary.measures}회</td><td>${r.summary.downMin}분</td><td>${r.summary.throughput}</td><td><b>${r.summary.score}</b></td></tr>`).join('')
       : '<tr><td colspan="6" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr>';
     $('best').textContent = runs.length ? `최고 점수 ${Math.max(...runs.map(r => r.summary.score))}` : '최고 점수 —';
   }

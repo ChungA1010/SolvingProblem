@@ -36,7 +36,8 @@
     // operating costs. Industry figures: a CMP tool draws about 29 kW polishing and 8 kW idle; a new pad is broken in
     // with 20-50 test wafers (20 used here); a new conditioner disk keeps the tool down about 2.5 h.
     // Assumed: 30 min to swap a pad, 2 min of tool time per measurement.
-    power: { polish: 29, idle: 8 }, padSwapMin: 30, padTestWafers: 20, condDownMin: 150, measureMin: 2,
+    power: { polish: 29, idle: 8 }, slurryLpm: 0.2,   // slurry flow of the recipe, 200 mL/min
+    padSwapMin: 30, padTestWafers: 20, condDownMin: 150, measureMin: 2,
     // ASSUMED: used past the longest use in the record, a pad or a conditioner risks a defect on each wafer
     // (50 % per 100 %p of overuse); in fabs they are changed when removal rate or uniformity falls out of spec.
     overuseRisk: 0.5,
@@ -115,6 +116,7 @@
     const summary = {
       ok, total: C.total, baselineOk: history.filter(h => h.baseline.ok).length, measures, pads, conds, dummies, minutes,
       testWafers, downMin, machineMin, kWh, defects: history.filter(h => h.defect).length,
+      throughput: r1(C.total / (machineMin / 60)), slurryL: r1(C.slurryLpm * polishMin),
       restWafers: history.filter(h => h.rested).length, restOk: history.filter(h => h.rested && h.ok).length,
       padBeyond: history.some(h => h.padShare > 1), pressureOutside: s.pressure < C.pLow || s.pressure > C.pRef,
       padCost: Math.round((padWaste + padUsed) * EVENT.pad), condCost: Math.round((condWaste + condUsed) * EVENT.cond),

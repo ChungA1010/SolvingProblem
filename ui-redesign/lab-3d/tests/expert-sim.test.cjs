@@ -87,3 +87,9 @@ test('past the longest use in the record, wafers start to fail', () => {
   assert.ok(defects > 0);
   assert.equal(run({ padStart: 0.3 }).summary.defects, 0);
 });
+
+test('throughput is wafers per hour of tool time, and slurry follows polish time at the recipe flow', () => {
+  const r = run({}, 1, false).summary, fast = run({ pressure: 320 }, 1, false).summary;
+  near(r.throughput, 24 / (r.machineMin / 60), 0.06, 'throughput');
+  assert.ok(fast.slurryL < r.slurryL && fast.throughput > r.throughput);
+});
