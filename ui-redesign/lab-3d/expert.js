@@ -207,12 +207,71 @@
   function renderRuns(active) {
     $('runs').innerHTML = runs.length ? runs.map((r, i) => `<tr data-i="${i}" ${i === active ? 'class="active"' : ''} title="${describe(r.strategy).replace(/<[^>]+>/g, '')}"><td>#${i + 1}</td><td>${r.summary.ok}/24</td><td>${r.summary.measures}회</td><td>${r.summary.downMin}분</td><td>${r.summary.throughput}</td><td><b>${r.summary.score}</b></td></tr>`).join('')
       : '<tr><td colspan="6" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr>';
-    $('best').textContent = runs.length ? `전략 비교 · 도전 과제 (최고 ${Math.max(...runs.map(r => r.summary.score))}점)` : '전략 비교 · 도전 과제';
+    $('best').textContent = runs.length ? `결과 리포트 · 전략 비교 (최고 ${Math.max(...runs.map(r => r.summary.score))}점)` : '결과 리포트 · 전략 비교';
   }
   $('runs').addEventListener('click', e => {
     const i = Number(e.target.closest('tr[data-i]')?.dataset.i); if (playing || Number.isNaN(i)) return;
-    $('compare').close(); const r = runs[i]; renderCharts(r, 24); renderParts(r.history[23], r); renderCounts(r.history); insights(r, runs[i - 1]); renderRuns(i); $('run-name').innerHTML = `#${i + 1} ${describe(r.strategy)}`;
+    renderReport(i); const r = runs[i]; renderCharts(r, 24); renderParts(r.history[23], r); renderCounts(r.history); insights(r, runs[i - 1]); renderRuns(i); $('run-name').innerHTML = `#${i + 1} ${describe(r.strategy)}`;
   });
+
+  // ---------- result report: summary, where the points went, wafer by wafer, causes, what would have helped ----------
+  const PART_NAMES = { ok: '목표 안', measure: '측정', dummy: '더미', time: '장비 시간', power: '전력', consumables: '소모품' };
+  const RESULT = { ok: ['목표 안', 'ok'], over: ['초과', 'over'], under: ['미달', 'under'], defect: ['불량', 'defect'] };
+  function causes(r) {
+    const H = r.history, s = r.summary, st = r.strategy, bad = H.filter(h => !h.ok), out = [];
+    const count = k => H.filter(h => h.result === k).length;
+    if (!bad.length) out.push('24장 모두 목표 안입니다.');
+    else out.push(`목표 밖 ${bad.length}장: 초과 ${count('over')} · 미달 ${count('under')}` + (count('defect') ? ` · 불량 ${count('defect')}` : '') + '.');
+    const stale = bad.filter(h => { const prev = H.slice(0, h.n - 1).filter(x => x.measured).pop(); return !prev || prev.n < h.n - 1; }).length;
+    if (bad.length && st.period !== 1) out.push(`측정: 목표 밖 ${bad.length}장 중 ${stale}장은 바로 앞 장을 재지 않은 채 깎았습니다.`);
+    if (s.restWafers) { const rb = H.filter(h => h.rested && !h.ok).length; out.push(rb ? `휴지: 휴지 직후 ${s.restWafers}장 중 ${rb}장이 목표 밖입니다.` : `휴지: 휴지 직후 ${s.restWafers}장 모두 목표 안입니다.`); }
+    if (s.defects) out.push(`소모품: 기록 최대치를 넘겨 써서 불량 ${s.defects}장이 나왔습니다.`);
+    if (s.wasted >= 10) out.push(`소모품: 남은 수명 ${s.wasted}%를 버리고 일찍 교체했습니다.`);
+    if (st.pressure < C.pLow || st.pressure > C.pRef) out.push(`압력: 기록 범위 밖(${st.pressure})이라 모델 예측이 빗나갑니다.`);
+    return out;
+  }
+  function whatIf(r) {
+    const st = r.strategy, s = r.summary, tries = [], P = [1, 2, 3, 5];
+    const name = v => v === 1 ? '매 장' : `${v}장마다`;
+    if (st.period === 0) tries.push(['2장마다 측정', { period: 2 }]);
+    else { const i = P.indexOf(st.period); if (i > 0) tries.push([`${name(P[i - 1])} 측정`, { period: P[i - 1] }]); if (i >= 0 && i < P.length - 1) tries.push([`${name(P[i + 1])} 측정`, { period: P[i + 1] }]); }
+    if (st.gain !== 1) tries.push(['보정 강도 100%', { gain: 1 }]);
+    if (s.restWafers && Math.abs(st.restCut - 0.03) > 0.004) tries.push(['휴지 후 3% 단축', { restCut: 0.03 }]);
+    if (st.dummy) tries.push(['더미 대신 3% 단축', { dummy: false, restCut: 0.03 }]);
+    if (st.padAt !== 1) tries.push(['패드 100%에서 교체', { padAt: 1 }]);
+    if (st.condAt !== 1) tries.push(['컨디셔너 100%에서 교체', { condAt: 1 }]);
+    if (st.pressure < C.pLow || st.pressure > C.pRef) tries.push(['압력 270', { pressure: 270 }]);
+    return tries.map(([label, patch]) => {
+      const t = Sim.run({ Tool: window.Lab3DTool, seed: r.seed, strategy: { ...st, ...patch } }).summary;
+      return { label, dOk: t.ok - s.ok, dScore: t.score - s.score };
+    }).filter(x => x.dScore > 0).sort((a, b) => b.dScore - a.dScore).slice(0, 3);
+  }
+  const sign = v => (v > 0 ? '+' : '') + v;
+  function renderReport(i, fresh = []) {
+    const r = runs[i]; if (!r) { $('report').innerHTML = '<p class="muted">아직 돌린 전략이 없습니다.</p>'; $('rep-title').textContent = '결과 리포트'; return; }
+    const s = r.summary, best = Math.max(...runs.map(x => x.summary.score)), tips = whatIf(r);
+    $('rep-title').textContent = `결과 리포트 · 전략 #${i + 1}`;
+    const ev = n => r.events.filter(e => e.n === n).map(e => e.kind === 'pad' ? '패드 교체' : e.kind === 'cond' ? '컨디셔너 교체' : `휴지 ${e.minutes}분`);
+    $('report').innerHTML = `<p class="rep-desc">${describe(r.strategy)}</p>
+      ${fresh.length ? `<p class="rep-quest">🏆 도전 과제 달성: ${fresh.map(k => QUESTS[k][0]).join(', ')}</p>` : ''}
+      <div class="rep-kpis">
+        <div><b>${s.ok}<small>/24</small></b><span>목표 안</span></div>
+        <div><b>${s.score}</b><span>점수${s.score === best ? ' · 최고' : ` · 최고와 ${s.score - best}`}</span></div>
+        <div><b>${s.baselineOk}</b><span>레시피 시간 그대로였다면</span></div>
+        <div><b>${s.downMin}<small>분</small></b><span>장비 정지</span></div>
+        <div><b>${s.throughput}</b><span>시간당 처리량</span></div>
+        <div><b>${s.slurryL}<small>L</small></b><span>슬러리</span></div>
+      </div>
+      <h4>점수가 어디서 났나</h4>
+      <div class="rep-parts">${Object.entries(s.parts).filter(([, v]) => v).map(([k, v]) => `<span class="${v > 0 ? 'plus' : 'minus'}">${PART_NAMES[k]} ${sign(v)}</span>`).join('')}</div>
+      <h4>웨이퍼별 결과</h4>
+      <div class="rep-strip">${r.history.map(h => `<i class="${RESULT[h.result][1]}" title="${h.n}번 · ${RESULT[h.result][0]} · ${fmt(h.removal)} nm (${sign(Math.round((h.removal / C.target - 1) * 1000) / 10)}%) · ${h.seconds}초${h.measured ? ' · 측정' : ''}${ev(h.n).length ? ' · ' + ev(h.n).join(', ') : ''}">${ev(h.n).length ? '•' : ''}</i>`).join('')}</div>
+      <p class="rep-legend"><i class="ok"></i>목표 안 <i class="over"></i>초과 <i class="under"></i>미달 <i class="defect"></i>불량 · 점(•)은 휴지·교체가 있었던 장 · 칸에 마우스를 올리면 자세히 나옵니다</p>
+      <h4>원인</h4><ul class="rep-list">${causes(r).map(t => `<li>${t}</li>`).join('')}</ul>
+      <h4>이렇게 바꿨다면 <span class="muted">같은 장비 상태로 다시 계산</span></h4>
+      ${tips.length ? `<ul class="rep-tips">${tips.map(t => `<li><b>${t.label}</b> → 목표 안 ${sign(t.dOk)}장, 점수 ${sign(t.dScore)}</li>`).join('')}</ul>` : '<p class="muted">한 가지만 바꿔서 더 나아지는 방법이 없습니다. 좋은 전략입니다.</p>'}`;
+    renderRuns(i);
+  }
 
   // ---------- running a strategy ----------
   async function play(r) {
@@ -242,7 +301,7 @@
     const fresh = QUESTS.map(([, ok], i) => ok(r) && !done.has(i) ? i : -1).filter(i => i >= 0);
     fresh.forEach(i => done.add(i)); renderQuests();
     playing = false; $('run').disabled = $('reseed').disabled = false;
-    if (fresh.length) card(`<p class="kicker">도전 과제 달성</p><h3>✓ ${fresh.map(i => QUESTS[i][0]).join('<br>✓ ')}</h3><p>${done.size === QUESTS.length ? '모든 과제를 달성했습니다. 이제 공장의 공정 엔지니어처럼 정확도와 비용을 저울질할 수 있어요.' : `남은 과제 ${QUESTS.length - done.size}개.`}</p>`, [['계속', 'ok', true]]);
+    renderReport(runs.length - 1, fresh); if (!$('compare').open) $('compare').showModal();
   }
 
   // ---------- cards ----------
@@ -306,7 +365,8 @@
 
   // ---------- wiring ----------
   $('run').addEventListener('click', runNow);
-  $('best').addEventListener('click', () => $('compare').showModal());
+  $('best').addEventListener('click', () => { renderReport(runs.length - 1); $('compare').showModal(); });
+  $('rep-graph').addEventListener('click', () => $('compare').close());
   $('compare-close').addEventListener('click', () => $('compare').close());
   $('help').addEventListener('click', help);
   $('reseed').addEventListener('click', () => {

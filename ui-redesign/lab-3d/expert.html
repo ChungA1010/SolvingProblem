@@ -24,7 +24,7 @@
     <span class="spacer"></span>
     <span class="pill">레시피 A456</span>
     <span class="pill" id="counts">규격 내 0 · 규격 외 0 · 미확인 0 ｜ 계측 0 / 0</span>
-    <button type="button" class="pill strong" id="best" title="돌린 전략들을 비교하고 도전 과제를 봅니다">전략 비교 · 도전 과제</button>
+    <button type="button" class="pill strong" id="best" title="마지막 결과 리포트와 전략 비교를 봅니다">결과 리포트 · 전략 비교</button>
     <div class="seg" id="speed" role="group" aria-label="재생 속도">
       <button type="button" data-speed="1" aria-pressed="false">1×</button><button type="button" data-speed="4" aria-pressed="true">4×</button><button type="button" data-speed="16" aria-pressed="false">16×</button>
     </div>
@@ -73,10 +73,12 @@
   </main>
 
   <dialog id="compare">
-        <div class="dlg-head"><h3>전략 비교 <span class="muted">행을 누르면 그 전략을 그래프로 다시 봅니다</span></h3><button type="button" class="btn small" id="compare-close">닫기</button></div>
+        <div class="dlg-head"><h3 id="rep-title">결과 리포트</h3><div class="dlg-btns"><button type="button" class="btn small primary" id="rep-graph">그래프 보기</button><button type="button" class="btn small" id="compare-close">닫기</button></div></div>
+        <div id="report"></div>
+        <h4>전략 비교 <span class="muted">행을 누르면 그 전략의 리포트를 봅니다</span></h4>
         <table class="runs"><thead><tr><th>전략</th><th>목표 안</th><th>측정</th><th title="교체·길들이기·측정으로 장비가 멈춘 시간">정지</th><th title="시간당 처리한 웨이퍼 수">장/h</th><th>점수</th></tr></thead><tbody id="runs"><tr><td colspan="6" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr></tbody></table>
         <p class="muted small">점수 = 목표 안 1장 +10 · 측정 1회 −2 · 더미 웨이퍼 −1 · 장비 2분마다 −1 · 전력 5 kWh마다 −1 · 소모품 교체 비용은 수명에 나눠 매김(교육용 가정). 정지 시간·전력·시험 웨이퍼 수는 산업 자료 기준.</p>
-        <h3>도전 과제</h3>
+        <h4>도전 과제</h4>
         <ul class="quests" id="quests"></ul>
         <p class="foot muted">장비 상태(웨이퍼마다 달라지는 깎이는 속도)는 PHM 2016 CMP 실제 공장 기록(레시피 A456)으로 학습한 모델이 만듭니다. nm 값은 기록의 변화 비율을 환산한 값이고, 목표 범위 ±5%와 점수는 교육용 설정입니다. 슬러리·회전 속도는 기록에서 효과를 확인하지 못해 레시피 값으로 고정했습니다.</p>
   </dialog>

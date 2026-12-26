@@ -93,3 +93,10 @@ test('throughput is wafers per hour of tool time, and slurry follows polish time
   near(r.throughput, 24 / (r.machineMin / 60), 0.06, 'throughput');
   assert.ok(fast.slurryL < r.slurryL && fast.throughput > r.throughput);
 });
+
+test('the score is the sum of its parts, and each wafer is ok, over, under or a defect', () => {
+  const r = run({ padStart: 1.2, period: 3 });
+  assert.equal(r.summary.score, Object.values(r.summary.parts).reduce((a, b) => a + b, 0));
+  assert.equal(r.history.filter(h => h.result === 'ok').length, r.summary.ok);
+  assert.ok(r.history.every(h => ['ok', 'over', 'under', 'defect'].includes(h.result)));
+});

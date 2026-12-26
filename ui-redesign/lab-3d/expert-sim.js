@@ -101,6 +101,7 @@
         n, seconds, measured, rested, restHere, padIsNew: w.afterPadChange, padShare: w.padUsage / seen, padAfter: tool.status.padUsage / seen, condShare: cond / C.condSeen, pads, conds,
         prediction: { mrr: r1(ratio * C.base), low: r1(low * C.base), high: r1(high * C.base) },
         mrr: r1(mrr), removal: Math.round(removal), defect, ok: !defect && Math.abs(removal - C.target) <= C.target * C.tol,
+        result: defect ? 'defect' : removal > C.target * (1 + C.tol) ? 'over' : removal < C.target * (1 - C.tol) ? 'under' : 'ok',
         baseline: { removal: Math.round(base), ok: Math.abs(base - C.target) <= C.target * C.tol },
       });
     }
@@ -121,9 +122,12 @@
       padBeyond: history.some(h => h.padShare > 1), pressureOutside: s.pressure < C.pLow || s.pressure > C.pRef,
       padCost: Math.round((padWaste + padUsed) * EVENT.pad), condCost: Math.round((condWaste + condUsed) * EVENT.cond),
       wasted: Math.round((padWaste + condWaste) * 100),
-      score: ok * P.ok - measures * P.measure - dummies * P.wafer - Math.round(runMin / P.perMinutes) - Math.round(runKwh / P.perKwh)
-        - Math.round((padWaste + padUsed) * EVENT.pad) - Math.round((condWaste + condUsed) * EVENT.cond),
+      parts: {
+        ok: ok * P.ok, measure: -measures * P.measure, dummy: -dummies * P.wafer, time: -Math.round(runMin / P.perMinutes),
+        power: -Math.round(runKwh / P.perKwh), consumables: -Math.round((padWaste + padUsed) * EVENT.pad) - Math.round((condWaste + condUsed) * EVENT.cond),
+      },
     };
+    summary.score = Object.values(summary.parts).reduce((a, b) => a + b, 0);
     return { strategy: s, seed, history, events, summary };
   }
 
