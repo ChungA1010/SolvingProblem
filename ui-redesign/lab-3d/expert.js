@@ -207,11 +207,11 @@
   function renderRuns(active) {
     $('runs').innerHTML = runs.length ? runs.map((r, i) => `<tr data-i="${i}" ${i === active ? 'class="active"' : ''} title="${describe(r.strategy).replace(/<[^>]+>/g, '')}"><td>#${i + 1}</td><td>${r.summary.ok}/24</td><td>${r.summary.measures}회</td><td>${r.summary.downMin}분</td><td>${r.summary.throughput}</td><td><b>${r.summary.score}</b></td></tr>`).join('')
       : '<tr><td colspan="6" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr>';
-    $('best').textContent = runs.length ? `최고 점수 ${Math.max(...runs.map(r => r.summary.score))}` : '최고 점수 —';
+    $('best').textContent = runs.length ? `전략 비교 · 도전 과제 (최고 ${Math.max(...runs.map(r => r.summary.score))}점)` : '전략 비교 · 도전 과제';
   }
   $('runs').addEventListener('click', e => {
     const i = Number(e.target.closest('tr[data-i]')?.dataset.i); if (playing || Number.isNaN(i)) return;
-    const r = runs[i]; renderCharts(r, 24); renderParts(r.history[23], r); renderCounts(r.history); insights(r, runs[i - 1]); renderRuns(i); $('run-name').innerHTML = `#${i + 1} ${describe(r.strategy)}`;
+    $('compare').close(); const r = runs[i]; renderCharts(r, 24); renderParts(r.history[23], r); renderCounts(r.history); insights(r, runs[i - 1]); renderRuns(i); $('run-name').innerHTML = `#${i + 1} ${describe(r.strategy)}`;
   });
 
   // ---------- running a strategy ----------
@@ -306,6 +306,8 @@
 
   // ---------- wiring ----------
   $('run').addEventListener('click', runNow);
+  $('best').addEventListener('click', () => $('compare').showModal());
+  $('compare-close').addEventListener('click', () => $('compare').close());
   $('help').addEventListener('click', help);
   $('reseed').addEventListener('click', () => {
     if (playing) return; seed = (seed * 7919 + 13) % 100000 + 1; runs = []; renderRuns(); renderCharts(null, 0); renderParts(null, null); renderCounts([]);
