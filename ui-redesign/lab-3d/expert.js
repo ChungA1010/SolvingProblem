@@ -246,30 +246,31 @@
       return { label, dOk: t.ok - s.ok, dScore: t.score - s.score };
     }).filter(x => x.dScore > 0).sort((a, b) => b.dScore - a.dScore).slice(0, 3);
   }
+  function showTab(t) { $('tab-now').hidden = t !== 'now'; $('tab-runs').hidden = t !== 'runs'; document.querySelectorAll('#rep-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === t)); }
   const sign = v => (v > 0 ? '+' : '') + v;
   function renderReport(i, fresh = []) {
     const r = runs[i]; if (!r) { $('report').innerHTML = '<p class="muted">아직 돌린 전략이 없습니다.</p>'; $('rep-title').textContent = '결과 리포트'; return; }
     const s = r.summary, best = Math.max(...runs.map(x => x.summary.score)), tips = whatIf(r);
     $('rep-title').textContent = `결과 리포트 · 전략 #${i + 1}`;
     const ev = n => r.events.filter(e => e.n === n).map(e => e.kind === 'pad' ? '패드 교체' : e.kind === 'cond' ? '컨디셔너 교체' : `휴지 ${e.minutes}분`);
+    const why = causes(r).slice(1).map(t => t.replace(/^[^:]+: /, '')), d = s.ok - s.baselineOk;
+    const lead = `24장 중 <b>${s.ok}장</b>이 목표 안입니다. 레시피 시간 그대로일 때(${s.baselineOk}장)보다 ` + (d > 0 ? `${d}장 많습니다.` : d < 0 ? `${-d}장 적습니다.` : '같습니다.');
     $('report').innerHTML = `<p class="rep-desc">${describe(r.strategy)}</p>
-      ${fresh.length ? `<p class="rep-quest">🏆 도전 과제 달성: ${fresh.map(k => QUESTS[k][0]).join(', ')}</p>` : ''}
+      ${fresh.length ? `<p class="rep-quest">도전 과제 달성: ${fresh.map(k => QUESTS[k][0]).join(', ')}</p>` : ''}
+      <h4>결론</h4><p class="rep-lead">${lead} ${why.join(' ')}</p>
       <div class="rep-kpis">
         <div><b>${s.ok}<small>/24</small></b><span>목표 안</span></div>
-        <div><b>${s.score}</b><span>점수${s.score === best ? ' · 최고' : ` · 최고와 ${s.score - best}`}</span></div>
-        <div><b>${s.baselineOk}</b><span>레시피 시간 그대로였다면</span></div>
+        <div><b>${s.score}</b><span>점수${s.score === best ? ' (최고)' : ` (최고 ${best})`}</span></div>
         <div><b>${s.downMin}<small>분</small></b><span>장비 정지</span></div>
-        <div><b>${s.throughput}</b><span>시간당 처리량</span></div>
-        <div><b>${s.slurryL}<small>L</small></b><span>슬러리</span></div>
       </div>
-      <h4>점수가 어디서 났나</h4>
-      <div class="rep-parts">${Object.entries(s.parts).filter(([, v]) => v).map(([k, v]) => `<span class="${v > 0 ? 'plus' : 'minus'}">${PART_NAMES[k]} ${sign(v)}</span>`).join('')}</div>
+      <p class="rep-sub">처리량 시간당 ${s.throughput}장 · 슬러리 ${s.slurryL} L · 측정 ${s.measures}회</p>
       <h4>웨이퍼별 결과</h4>
       <div class="rep-strip">${r.history.map(h => `<i class="${RESULT[h.result][1]}" title="${h.n}번 · ${RESULT[h.result][0]} · ${fmt(h.removal)} nm (${sign(Math.round((h.removal / C.target - 1) * 1000) / 10)}%) · ${h.seconds}초${h.measured ? ' · 측정' : ''}${ev(h.n).length ? ' · ' + ev(h.n).join(', ') : ''}">${ev(h.n).length ? '•' : ''}</i>`).join('')}</div>
       <p class="rep-legend"><i class="ok"></i>목표 안 <i class="over"></i>초과 <i class="under"></i>미달 <i class="defect"></i>불량 · 점(•)은 휴지·교체가 있었던 장 · 칸에 마우스를 올리면 자세히 나옵니다</p>
-      <h4>원인</h4><ul class="rep-list">${causes(r).map(t => `<li>${t}</li>`).join('')}</ul>
-      <h4>이렇게 바꿨다면 <span class="muted">같은 장비 상태로 다시 계산</span></h4>
-      ${tips.length ? `<ul class="rep-tips">${tips.map(t => `<li><b>${t.label}</b> → 목표 안 ${sign(t.dOk)}장, 점수 ${sign(t.dScore)}</li>`).join('')}</ul>` : '<p class="muted">한 가지만 바꿔서 더 나아지는 방법이 없습니다. 좋은 전략입니다.</p>'}`;
+      <h4>개선 제안 <span class="muted">같은 장비 상태로 다시 계산</span></h4>
+      ${tips.length ? `<table class="rep-tips"><thead><tr><th>바꾼 것</th><th>목표 안</th><th>점수</th></tr></thead><tbody>${tips.map(t => `<tr><td>${t.label}</td><td class="${t.dOk < 0 ? 'minus' : 'plus'}">${sign(t.dOk)}장</td><td class="plus">${sign(t.dScore)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">한 가지만 바꿔서 더 나아지는 방법이 없습니다.</p>'}
+      <p class="rep-sub">점수 내역: ${Object.entries(s.parts).filter(([, v]) => v).map(([k, v]) => `${PART_NAMES[k]} ${sign(v)}`).join(' · ')}</p>`;
+    showTab('now');
     renderRuns(i);
   }
 
@@ -366,6 +367,7 @@
   // ---------- wiring ----------
   $('run').addEventListener('click', runNow);
   $('best').addEventListener('click', () => { renderReport(runs.length - 1); $('compare').showModal(); });
+  $('rep-tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); });
   $('rep-graph').addEventListener('click', () => $('compare').close());
   $('compare-close').addEventListener('click', () => $('compare').close());
   $('help').addEventListener('click', help);
