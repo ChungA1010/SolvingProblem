@@ -1,4 +1,4 @@
-import { repo, agents } from './config.mjs';
+import { repo, agents, project } from './config.mjs';
 // GitHub Issues hold the shared state. Agent programs and credentials stay on each laptop.
 export const hubLabel = 'phm:team';
 export const blockedLabel = 'phm:blocked';
@@ -84,13 +84,34 @@ export async function list(api, path) {
   }
 }
 
+// A fixed, unedited owner post supplies the roles. Free-form comments are never instructions.
+export function teamControls(comments, rosterId = project.teamRoster) {
+  const roles = new Map();
+  const owner = repo.split('/')[0].toLowerCase();
+  let paused = false;
+  for (const c of comments) {
+    if (c.author_association !== 'OWNER' || c.user?.type !== 'User' ||
+        c.user.login.toLowerCase() !== owner || !c.created_at || c.created_at !== c.updated_at) continue;
+    if (c.body.trim() === '/phm pause-team') paused = true;
+    if (c.body.trim() === '/phm resume-team') paused = false;
+    if (!rosterId || c.id !== rosterId) continue;
+    for (const line of c.body.split(/\r?\n/)) {
+      const match = /^\|\s*\x60([a-z0-9-]+)\x60\s*\|\s*(web|model|docs)\s*\|/i.exec(line);
+      if (!match) continue;
+      const id = match[1].toLowerCase();
+      roles.set(id, roles.has(id) ? null : match[2].toLowerCase());
+    }
+  }
+  return { roles, paused };
+}
+
 async function team(api) {
   const hubs = (await list(api, 'issues?state=open&labels=' + encodeURIComponent(hubLabel)))
     .filter(issue => !issue.pull_request);
   if (hubs.length > 1) throw new Error('열린 phm:team 이슈가 여러 개입니다. 한 개만 유지하세요.');
   const hub = hubs[0];
-  const members = roster(hub ? await list(api, `issues/${hub.number}/comments`) : []);
-  return { hub, members };
+  const comments = hub ? await list(api, `issues/${hub.number}/comments`) : [];
+  return { hub, members: roster(comments), ...teamControls(comments) };
 }
 
 export async function initialize(api) {
@@ -104,7 +125,7 @@ export async function initialize(api) {
     labels: [hubLabel],
     body: [
       '### 처음 오셨다면',
-      '저장소 초대를 수락하고 [팀원용 프롬프트](https://github.com/' + repo + '/blob/HEAD/docs/START_PROMPTS.md)에서 0번을 먼저 실행하세요. 역할이 정해지면 1번으로 등록하세요. 수동 작업은 2번, 자동 대기는 3번을 사용하세요.',
+      '저장소 초대를 수락하고 [팀원용 프롬프트](https://github.com/' + repo + '/blob/HEAD/docs/START_PROMPTS.md)에서 0번을 먼저 실행하세요. 역할이 정해지면 1번으로 등록하세요. 수동 작업은 2번, 팀 배정표가 있으면 연속 작업 4번을 사용하세요.',
       '직접 등록할 때는 이 이슈에 `/phm join web codex`처럼 한 줄로 댓글을 답니다. 역할은 web, model, docs, any 중 하나이고 도구는 codex, claude, agy, kiro 중 하나입니다. 잠시 빠질 때는 `/phm away`를 남깁니다.',
       '### 작업을 맡거나 넘길 때',
       '[작업 이슈](https://github.com/' + repo + '/issues)에서 `/phm claim` 후 본인이 단독 담당자인지 확인하세요. PR에 연결한 이슈와 다른 검토자를 명시하세요.',
@@ -116,7 +137,7 @@ export async function initialize(api) {
 
 export async function briefing(api, user) {
   const login = user.toLowerCase();
-  const { hub, members } = await team(api);
+  const { hub, members, roles, paused } = await team(api);
   const lane = members.get(login)?.lane;
   const tasks = (await list(api, 'issues?state=open&sort=created&direction=asc')).filter(laneOf);
   const pulls = await list(api, 'pulls?state=open');
@@ -130,7 +151,7 @@ export async function briefing(api, user) {
   const open = todo.filter(i => !owners(i).length);
   const next = lane && (reviews[0] ?? mine[0] ?? open.find(i => laneOf(i) === lane) ?? open.find(i => laneOf(i) === 'any'));
   const kind = !next ? 'idle' : reviews.includes(next) ? 'review' : mine.includes(next) ? 'work' : 'claim';
-  return { hub, members, pulls, reviews, blocked, pending, mine, open, next, kind };
+  return { hub, members, roles, paused, pulls, reviews, blocked, pending, mine, open, next, kind };
 }
 
 function links(pr, issue) {
@@ -139,12 +160,13 @@ function links(pr, issue) {
   return refs.some(match => Number(match[1]) === issue.number);
 }
 
-export function formatBoard({ hub, members, pulls, reviews, blocked, pending, mine, open, next }, user) {
+export function formatBoard({ hub, members, paused, pulls, reviews, blocked, pending, mine, open, next }, user) {
   const lane = members.get(user.toLowerCase())?.lane;
   const ids = items => items.map(number).join(' ') || '없음';
   const online = [...members].map(([id, m]) => `${id}(${m.lane}/${m.agent})`).join(', ');
   return [
     hub ? `팀 ${number(hub)}  ${online || '참여 기록 없음'}` : '팀 이슈 없음. 기본 브랜치에서 PHM team 초기화가 필요합니다.',
+    ...(paused ? ['팀 자동 작업 일시정지 중'] : []),
     `검토 요청 ${ids(reviews)} | 내 작업 ${ids(mine)} | 보류 ${ids(blocked)}`,
     `미배정 ${open.map(i => number(i) + '(' + laneOf(i) + ')').join(' ') || '없음'}`,
     `열린 PR ${ids(pulls)} | PR로 넘어간 작업 ${ids(pending)}`,
