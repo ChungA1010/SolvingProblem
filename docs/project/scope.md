@@ -1,6 +1,6 @@
 # 구현 범위와 후속 작업
 
-[기준 코드 cf9060d](https://github.com/ChungA1010/SolvingProblem/tree/cf9060d3b98346d3bc365ee633334c4c58d2ce1e)에서 확인한 현황이다. 변경을 시작할 때 대상 브랜치의 현재 파일과 PR 병합 여부를 다시 확인한다.
+[기준 코드 62b0ecd](https://github.com/ChungA1010/SolvingProblem/tree/62b0ecd1d1425f4af6cc5887dd72d460b51c2277)에서 확인한 현황이다. 변경을 시작할 때 대상 브랜치의 현재 파일과 PR 병합 여부를 다시 확인한다.
 
 | 상태 | 범위 | 다음 확인 |
 | --- | --- | --- |
@@ -9,12 +9,12 @@
 | 실험 브랜치에 병합 | [PR #14](https://github.com/ChungA1010/SolvingProblem/pull/14)의 실험별 관찰 가이드, 4개 모듈 처리량 해설, 8대 공정에서의 세정과 컨디셔닝 분석 | 병합 대상은 `exp/eight-process-lab`이다. 기본 브랜치의 3D 세정 기능과 8대 공정의 세정 연결을 구별한다. |
 | 검토 중이던 제안 | [PR #28](https://github.com/ChungA1010/SolvingProblem/pull/28)의 24장 운영 전략 비교와 전문가 콘솔 | 홈의 한 장 실험 진입 유지 여부, 기존 모델 기본 동작, 수치의 출처와 해석 범위를 검토한다. |
 
-## 개발 순서 제안
+## 다음 작업과 검증
 
-1. [#25](https://github.com/ChungA1010/SolvingProblem/issues/25)의 측정 시점별 오차를 원본 표에서 재현한다. 숫자를 보여 주는 화면은 조건과 표본 수, 출처를 함께 표시한다.
-2. [#24](https://github.com/ChungA1010/SolvingProblem/issues/24)의 세 진입 경로와 [#23](https://github.com/ChungA1010/SolvingProblem/issues/23)의 신규 환경 테스트 설치를 확인한다. 전문가 콘솔로 링크를 바꿀 경우 기존 학습 경로를 어떻게 유지할지 먼저 합의한다.
-3. [학습 피드백 #9](https://github.com/ChungA1010/SolvingProblem/issues/9)와 위 두 PR의 차이를 대조해 한 기능씩 통합한다. 같은 변경을 다시 만들지 않는다.
+1. 전공자용 [24장 비교 실습](operations.md)은 핵심 학습 목표다. [PR #28](https://github.com/ChungA1010/SolvingProblem/pull/28)의 병합 상태와 실제 배포본을 각각 확인한다. [#24](https://github.com/ChungA1010/SolvingProblem/issues/24)의 경로 검사와 기존 한 장 실습의 접근 방법을 함께 검토한다.
+2. 팩토리에서는 입문자가 첫 주문을 스스로 납품하는지 확인한다. [학습 피드백 #9](https://github.com/ChungA1010/SolvingProblem/issues/9)와 기존 기능을 대조한다. 사용자 관찰과 코드 테스트 결과를 분리한다.
+3. [#25](https://github.com/ChungA1010/SolvingProblem/issues/25)와 [PR #30](https://github.com/ChungA1010/SolvingProblem/pull/30)의 측정값 공개 시점별 오차 비교는 보조 실습이다. 직접 계측하는 주기와 과거 측정값이 공개되는 지연을 구분한다. [#23](https://github.com/ChungA1010/SolvingProblem/issues/23)의 신규 환경 설치도 확인한다.
 
 ## 팀의 판단이 필요한 항목
 
-공식 채점표와 실사용 학습 결과는 현재 근거에 없다. 발표 자료가 추가되면 확인한다. 기존 한 장 실습과 24장 운영 과제의 우선순위, 실험 모델의 제품 교체, 소모품 교체 권고와 실장비 단위는 별도 결정으로 남긴다. 개인별 역할과 리뷰 담당은 팀장이 정한다.
+사용자 평가 시 각 경로의 참가자 수, 과제와 분모를 먼저 정한다. 입문자는 첫 주문 완주율과 흥미, 전공자는 사전·사후 정답률 차이와 과업 달성률을 기록한다. 평가 계획과 측정 결과를 구분한다. 실험 모델 교체, 실장비 단위, 경제성 가정은 별도 검토한다. 개인별 역할과 리뷰 담당은 팀장이 정한다.

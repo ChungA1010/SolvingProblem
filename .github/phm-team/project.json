@@ -30,6 +30,8 @@
     "src/cmp_ml/experiment.py",
     "tools/run_team_comparison.py",
     "ui-redesign/factory/mrr-state.js",
+    "ui-redesign/lab-3d/tool-model.js",
+    "ui-redesign/lab-3d/expert-sim.js",
     "ui-redesign/tools/site-files.cjs",
     "unity/CmpDemo/Assets/CmpLab/CmpApiClient.cs",
     "pyproject.toml",
@@ -75,6 +77,13 @@
       "src/cmp_ml/",
       "tools/",
       "tests/"
+    ],
+    "docs/project/operations.md": [
+      "ui-redesign/index.html",
+      "ui-redesign/home/",
+      "ui-redesign/lab-3d/",
+      "ui-redesign/tools/check-browser.mjs",
+      "ui-redesign/tools/site-files.cjs"
     ]
   }
 }
