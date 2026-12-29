@@ -4,6 +4,9 @@ export function validate(project) {
   if (typeof project.repository !== 'string' ||
       !/^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9_.-]+$/.test(project.repository) ||
       ['.', '..'].includes(project.repository.split('/')[1])) throw new Error('Expected owner/repo');
+  if ('teamRoster' in project && (!Number.isSafeInteger(project.teamRoster) || project.teamRoster < 1)) {
+    throw new Error('Expected team roster comment ID');
+  }
   for (const key of ['protected', 'appendOnly', 'review']) {
     if (!Array.isArray(project[key]) || project[key].some(p =>
       typeof p !== 'string' || !p.trim() || p.startsWith('/') || /[\\*\r\n]/.test(p) ||
