@@ -4,6 +4,8 @@
 
 [제품과 사용자](docs/project/README.md) | [구현 범위](docs/project/scope.md) | [실험 근거](docs/reports/README.md)
 
+[측정 시점별 MRR 오차 비교](docs/mrr-metric-check.md) · [실습용 HTML](docs/reports/mrr-comparison.html)을 내려받아 브라우저에서 열면 세 모델을 비교할 수 있습니다.
+
 ## CMP Lab 교육용 웹사이트
 
 **[웹사이트 열기](https://cmp-lab-semiholic-2026.a4991698.chatgpt.site)** · **[웹 소스와 실행 안내](ui-redesign/README.md)**
