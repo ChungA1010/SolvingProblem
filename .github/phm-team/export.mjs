@@ -8,7 +8,7 @@ const root = new URL('../../', import.meta.url);
 const sources = [
   'AGENTS.md', 'CLAUDE.md', '.agents/rules/phm-team.md', 'docs/AUTO_WORK.md', 'docs/REUSE.md', 'docs/START_PROMPTS.md',
   '.github/workflows/phm-team.yml', '.github/workflows/team-check.yml', '.github/ISSUE_TEMPLATE/phm-work.md',
-  ...['agent', 'automatic', 'automatic.test', 'watch', 'config', 'demo', 'doctor', 'export', 'policy', 'run', 'team', 'team.test', 'safeguards.test']
+  ...['agent', 'automatic', 'automatic.test', 'context', 'context.test', 'watch', 'config', 'demo', 'doctor', 'export', 'policy', 'run', 'team', 'team.test', 'safeguards.test']
     .map(name => '.github/phm-team/' + name + '.mjs'),
 ];
 const templates = {
@@ -21,14 +21,16 @@ const templates = {
   quality: '영역별 테스트, 빌드, 수동 검증과 복구 절차를 적는다. 미실행 검사는 보고한다.',
 };
 export function exportKit(repository, destination) {
-  const config = validate({ repository, protected: [], appendOnly: [],
-    review: ['AGENTS.md', 'CLAUDE.md', '.agents/', '.kiro/', '.github/', 'docs/contracts/', 'docs/decisions/'] });
+  const config = validate({ repository, protected: [], appendOnly: [], references: {},
+    review: ['AGENTS.md', 'CLAUDE.md', '.agents/', '.kiro/', '.github/', 'docs/contracts/', 'docs/decisions/', 'docs/project/', 'docs/reports/'] });
   const files = new Map(sources.map(path => [path, readFileSync(new URL(path, root), 'utf8')
     .replaceAll(repo, repository).replace(/^name: .+ 팀 작업$/m, 'name: 팀 작업')]));
   files.set('.github/phm-team/project.json', JSON.stringify(config, null, 2) + '\n');
   for (const [key, body] of Object.entries(templates)) {
     files.set('.kiro/steering/' + key + '.md', '# ' + key + '\n\n' + body + '\n');
   }
+  files.set('docs/project/README.md', '# 제품 기준\n\n대상 사용자, 작업 흐름, 완료 검사, 현재 범위와 검토 중인 제안을 기록한다.\n');
+  files.set('docs/reports/README.md', '# 자료 목록\n\n출처, 대상, 조건, 근거와 해석의 제한을 요약한다. 자동 작업에는 검토한 요약만 연결한다.\n');
   files.set('docs/contracts/README.md', '# 인터페이스 계약\n\n제공자, 소비자, 버전, 입출력 예시, 오류, 호환성과 확인 명령을 기록한다.\n');
   files.set('docs/decisions/README.md', '# 결정 기록\n\n번호, 상태, 근거, 대안, 결정, 영향, 검사와 복구 방법을 기록한다.\n');
   files.set('docs/phm-team.md', [
