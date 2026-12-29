@@ -27,3 +27,18 @@ node .github/phm-team/policy.mjs --staged
 ```
 
 PR 검사는 기본 브랜치의 경로 규칙을 기준으로 동작한다. 최초 설치 시에만 새 규칙을 쓴다. `review` 경고에 승인 강제 기능은 없다. 병합 차단이 필요하면 저장소 규칙에서 해당 검사와 사람의 승인을 필수로 설정한다.
+
+## 새 프로젝트의 참고 자료 연결
+
+내보내기는 `docs/project/README.md`와 `docs/reports/README.md`에 빈 양식을 만든다. 이전 프로젝트의 수치와 참고 경로를 넘기지 않는다. 팀이 검토한 요약이 생기면 `project.json`에 다음과 같이 연결한다.
+
+```json
+{
+  "references": {
+    "docs/project/README.md": ["src/", "README.md"],
+    "docs/reports/README.md": ["tests/"]
+  }
+}
+```
+
+기존 JSON에서 `references` 항목만 교체한다. 키는 docs 아래 project, reports, contracts, decisions 폴더의 검토 대상 Markdown 파일이다. 값은 바꿀 파일 경로 또는 /로 끝나는 폴더다. 이 자료는 작업에 따라 AI에 전달되므로 공개할 수 있는 요약만 사용한다. `node .github/phm-team/doctor.mjs --references src/app.js`로 실제 연결을 확인한다.

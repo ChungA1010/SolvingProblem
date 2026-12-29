@@ -37,6 +37,44 @@
     "requirements-service.lock.txt",
     "ui-redesign/package.json",
     "ui-redesign/package-lock.json",
-    "unity/CmpDemo/Packages/"
-  ]
+    "unity/CmpDemo/Packages/",
+    "docs/project/",
+    "docs/reports/",
+    "docs/mrr-metric-check.md"
+  ],
+  "references": {
+    "docs/project/learning.md": [
+      "ui-redesign/"
+    ],
+    "docs/project/scope.md": [
+      "ui-redesign/index.html",
+      "ui-redesign/home/",
+      "ui-redesign/lab-3d/",
+      "ui-redesign/process-lab/",
+      "README.md"
+    ],
+    "docs/reports/mrr.md": [
+      "src/cmp_ml/",
+      "tools/",
+      "tests/",
+      "ui-redesign/home/",
+      "ui-redesign/lab-3d/",
+      "ui-redesign/lab-sim/",
+      "unity/",
+      "README.md"
+    ],
+    "docs/contracts/README.md": [
+      "unity/",
+      "src/cmp_ml/api.py",
+      "tests/test_service.py",
+      "tests/test_measurement_api.py",
+      "ui-redesign/factory/mrr-state.js",
+      "ui-redesign/factory/tests/mrr-state.test.cjs"
+    ],
+    "docs/decisions/README.md": [
+      "src/cmp_ml/",
+      "tools/",
+      "tests/"
+    ]
+  }
 }

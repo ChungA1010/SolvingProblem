@@ -1,3 +1,4 @@
+import { referencesFor, referenceLimit, checkReferences } from './context.mjs';
 import { project, repo } from './config.mjs';
 import { briefing, laneOf } from './team.mjs';
 import { classify } from './policy.mjs';
@@ -61,30 +62,40 @@ export function applyEdits(raw, files) {
   return entries.map(([path, content]) => ({ path, mode: '100644', type: 'blob', content }));
 }
 
-async function inputs(api, base, paths) {
+export async function inputs(api, base, paths, rules = project) {
+  const docs = referencesFor(paths, rules);
   const commit = await api('git/commits/' + base);
   const result = await api('git/trees/' + commit.tree.sha + '?recursive=1');
   if (result.truncated) throw new Error('불완전한 파일 목록');
   const tree = new Map(result.tree.map(entry => [entry.path, entry]));
   const files = new Map();
-  let size = 0;
-  for (const path of paths) {
+  const references = {};
+  let size = 0, referenceSize = 0;
+  for (const path of [...paths, ...docs]) {
+    const reference = docs.includes(path);
     const entry = tree.get(path);
     const parts = path.split('/');
     for (let i = 1; i < parts.length; i++) {
       const parent = tree.get(parts.slice(0, i).join('/'));
       if (parent && parent.type !== 'tree') throw new Error('비정상 경로');
     }
-    if (!entry) { files.set(path, null); continue; }
+    if (!entry) {
+      if (reference) throw new Error('참고 문서 누락 ' + path);
+      files.set(path, null);
+      continue;
+    }
     if (entry.mode !== '100644' || entry.type !== 'blob' || !Number.isInteger(entry.size) ||
-        (size += entry.size) > maxBytes) throw new Error('입력 유형 또는 크기 초과');
+        (reference ? (referenceSize += entry.size) > referenceLimit : (size += entry.size) > maxBytes)) throw new Error('입력 유형 또는 크기 초과');
     const blob = await api('git/blobs/' + entry.sha);
     if (blob.encoding !== 'base64') throw new Error('파일 인코딩 오류');
     const data = Buffer.from(blob.content, 'base64');
     if (data.includes(0) || data.length !== entry.size) throw new Error('텍스트 확인 실패');
-    files.set(path, new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(data));
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(data);
+    if (reference) references[path] = text;
+    else files.set(path, text);
   }
-  return { files, tree: commit.tree.sha };
+  checkReferences(references);
+  return { files, references, tree: commit.tree.sha };
 }
 
 // A single poll. Only the local CLI adapter can invoke a model. No remote code is executed here.
@@ -126,9 +137,9 @@ export async function tick({ api, login, member, memory, save, generate, wait, t
   if ((await api('git/matching-refs/heads/' + branch)).some(ref => ref.ref === 'refs/heads/' + branch)) {
     return 'existing branch #' + n;
   }
-  const { files, tree } = await inputs(api, base, scope(issue));
+  const { files, references, tree } = await inputs(api, base, scope(issue));
   if (!(await stillMine())) return 'changed #' + n;
-  const raw = await generate({ number: n, title: issue.title, body: issue.body, files: Object.fromEntries(files) });
+  const raw = await generate({ number: n, title: issue.title, body: issue.body, references, files: Object.fromEntries(files) });
   const edits = applyEdits(raw, files);
   if (!(await stillMine()) || (await api(baseRef)).object.sha !== base) return 'changed #' + n;
   const next = await api('git/trees', 'POST', { base_tree: tree, tree: edits });

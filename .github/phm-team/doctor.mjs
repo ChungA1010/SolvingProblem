@@ -1,14 +1,22 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, lstatSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { repo, verifyOrigin } from './config.mjs';
+import { referencesFor, checkReferences } from './context.mjs';
+import { repo, verifyOrigin, project } from './config.mjs';
 import { briefing, hubLabel, blockedLabel, lanes, list } from './team.mjs';
 
 export const steering = ['product', 'tech', 'structure', 'roles', 'constraints', 'conventions', 'quality'];
 export function checkFiles() {
+  referencesFor([]);
+  const refs = {};
+  for (const path of Object.keys(project.references || {})) {
+    if (!lstatSync(path).isFile()) throw new Error('일반 파일만 허용 ' + path);
+    refs[path] = readFileSync(path, 'utf8');
+  }
+  checkReferences(refs);
   const files = ['AGENTS.md', 'CLAUDE.md', '.agents/rules/phm-team.md', 'docs/START_PROMPTS.md', 'docs/AUTO_WORK.md',
-    'docs/decisions/README.md', 'docs/contracts/README.md', 'docs/phm-team.md',
+    'docs/project/README.md', 'docs/reports/README.md', 'docs/decisions/README.md', 'docs/contracts/README.md', 'docs/phm-team.md',
     ...steering.map(key => '.kiro/steering/' + key + '.md')];
   for (const path of files) {
     if (!readFileSync(path, 'utf8').trim()) throw new Error('빈 문서 ' + path);
@@ -48,7 +56,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     checkFiles();
     verifyOrigin(run('git', 'remote', 'get-url', 'origin'));
     console.log('로컬 확인 완료 | ' + repo + ' | ' + run('git', '--version') + ' | Node ' + process.version);
-    if (process.argv[2] !== '--offline') {
+    if (process.argv[2] === '--references') {
+      const docs = referencesFor(process.argv.slice(3));
+      console.log(docs.length ? docs.join('\n') : '공통 규칙만 사용');
+    } else if (process.argv[2] !== '--offline') {
       const login = run('gh', 'api', 'user', '--jq', '.login');
       console.log(await inspect(path => JSON.parse(run('gh', 'api', 'repos/' + repo + (path ? '/' + path : ''))), login));
     }
