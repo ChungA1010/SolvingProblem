@@ -49,10 +49,13 @@
     };
   }
   function gauss(rand) { let u = 0; while (u === 0) u = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand()); }
-  const offsetOf = (rested, afterPadChange) => (rested ? MODEL.restOffset : 0) + (afterPadChange ? MODEL.padOffset : 0);
 
-  /** `noise: false` leaves the two random terms out, for tests and for a tool that stays at its mean. */
+  /** `noise: false` leaves the two random terms out, for tests and for a tool that stays at its mean.
+   *  `restOffset` replaces the first-wafer-after-rest offset (raw scale); the expert console passes the team's
+   *  estimate for rests with no unrecorded wafers in between (+2.76 %, PHM/preprocessed/결정기록.md). */
   function create(options = {}) {
+    const restOffset = options.restOffset ?? MODEL.restOffset;
+    const offsetOf = (rested, afterPadChange) => (rested ? restOffset : 0) + (afterPadChange ? MODEL.padOffset : 0);
     const rand = mulberry32((options.seed ?? 1) ^ 0x51ED270B), noisy = options.noise !== false, draw = sd => noisy ? sd * gauss(rand) : 0;
     let level = options.level ?? MODEL.mu + draw(Math.sqrt(MODEL.q / (1 - MODEL.phi * MODEL.phi)));   // somewhere in its usual range
     let padUsage = options.padUsage ?? MODEL.wearRef, wafers = 0, padChanges = 0, padIsNew = false;
@@ -67,7 +70,7 @@
       wafers += 1;
       const out = { wafer: wafers, ratio: Math.max(RATIO_FLOOR, mrr / MODEL.mu), level, offset, wear, noise, rested, afterPadChange, padUsage,
         predicted: predict(wafers, { rested, afterPadChange }) };
-      padUsage += MODEL.padStep; padIsNew = false;
+      padUsage += context.padStep ?? MODEL.padStep; padIsNew = false;   // `padStep`: usage this wafer adds (it grows with polish time)
       return out;
     }
 

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="PHM 2016 실제 공장 기록으로 학습한 장비 상태 모델로, 웨이퍼 24장의 연마 시간과 측정을 결정해 보는 CMP 공정 실험실.">
+  <title>CMP Lab — 전문가용 공정 실험실</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%230d6efd'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='white' stroke-width='3'/%3E%3Ccircle cx='30' cy='20' r='6' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./expert.css">
+  <!-- process-model.js only for the 3D scene's constants; the wafer-to-wafer tool state is tool-model.js (PHM 2016). -->
+  <script src="./process-model.js" defer></script>
+  <script src="./tool-model.js" defer></script>
+  <script src="./expert-sim.js" defer></script>
+  <script src="./expert-charts.js" defer></script>
+  <script src="./scene.js" defer></script>
+  <script src="./expert.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="back" href="../index.html" aria-label="CMP Lab 홈으로">‹ CMP Lab</a>
+    <h1>전문가용 공정 실험실</h1>
+    <span class="badge" title="장비 상태 모델은 PHM 2016 CMP 실제 공장 기록(레시피 A456)으로 학습했습니다. 화면의 nm 값은 기록의 변화 비율을 환산한 값입니다.">PHM 2016 실제 기록 기반 시뮬레이션</span>
+    <span class="spacer"></span>
+    <span class="pill">레시피 A456</span>
+    <span class="pill" id="counts">규격 내 0 · 규격 외 0 · 미확인 0 ｜ 계측 0 / 0</span>
+    <button type="button" class="pill strong" id="best" title="마지막 결과 리포트와 전략 비교를 봅니다">결과 리포트 · 전략 비교</button>
+    <div class="seg" id="speed" role="group" aria-label="재생 속도">
+      <button type="button" data-speed="1" aria-pressed="false">1×</button><button type="button" data-speed="4" aria-pressed="true">4×</button><button type="button" data-speed="16" aria-pressed="false">16×</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="col col-left">
+      <div class="panel" id="strategy">
+        <h2>운영 전략 <button type="button" class="btn small" data-note="period">현장 노트</button></h2>
+        <div id="vars-plan"></div>
+        <h2 class="sub">오늘의 장비 상황 <span class="muted">주어지는 환경입니다</span></h2>
+        <div id="vars-day"></div>
+        <p class="legend-zone"><i class="z-in"></i>실제 기록으로 확인된 범위 <i class="z-out"></i>기록 밖: 수식 외삽·가정</p>
+        <div class="run-row"><button type="button" class="btn primary wide" id="run">▶ 이 전략으로 24장 돌리기</button><button type="button" class="btn" id="reseed" title="웨이퍼마다 오르내리는 장비 상태의 흐름을 새로 뽑습니다(다른 날의 장비). 비교표는 비워집니다.">장비 상태 바꾸기</button></div>
+      </div>
+    </section>
+    <section class="col col-mid">
+      <div class="panel">
+        <h2>연속 공정 분석 <span class="muted" id="run-name">아직 돌린 전략이 없습니다</span></h2>
+        <div class="charts">
+          <figure><figcaption>제거량 <span class="legend"><i class="dot blue"></i>측정 <i class="ring"></i>측정 안 함(공장에선 모름) <i class="dash gray"></i>레시피 시간 그대로</span></figcaption><svg id="c-removal" role="img" aria-label="웨이퍼별 제거량"></svg></figure>
+          <figure><figcaption>MRR과 예측 <span class="legend"><i class="dot blue"></i>실제 <i class="dash gray"></i>예측 <i class="box"></i>예측 범위 90%</span></figcaption><svg id="c-mrr" role="img" aria-label="웨이퍼별 MRR"></svg></figure>
+          <figure><figcaption>패드 사용량 <span class="legend">100% = 기록 최대치</span></figcaption><svg id="c-pad" role="img" aria-label="패드 사용량"></svg></figure>
+          <figure><figcaption>연마 시간 <span class="legend">세로선: 휴지 · 패드 교체</span></figcaption><svg id="c-time" role="img" aria-label="웨이퍼별 연마 시간"></svg></figure>
+        </div>
+        <ul class="insights" id="insights" aria-live="polite"></ul>
+      </div>
+    </section>
+    <section class="col col-right">
+      <div class="panel stage">
+        <h2>CMP 공정 시각화 <button type="button" class="link" id="help">이 실험실 사용법</button></h2>
+        <canvas id="scene" aria-label="CMP 연마 장비"></canvas>
+        <div class="stage-tag" id="stage-tag" hidden></div>
+        <details class="fixed"><summary>장비 상세정보 · 고정된 조건</summary>
+          <p>레시피 A456 · 플래튼 90 rpm · 헤드 87 rpm · 슬러리 200 mL/min</p>
+          <p class="muted">실제 기록에서 레시피 안의 회전 속도와 슬러리 유량은 거의 바뀌지 않았고, 바뀐 경우에도 효과를 따로 떼어 볼 수 없어 고정했습니다. 압력은 기록에서 효과가 확인되어(압력 1% → MRR 0.68%) 운영 전략에서 바꿀 수 있습니다.</p>
+        </details>
+      </div>
+      <div class="panel" id="supplies">
+        <h2>소모품 관리 <span class="muted">사용량과 교체 시점</span></h2>
+        <div class="parts" id="parts"></div>
+        <p class="note" id="slurry"></p>
+        <p class="note">조기 교체는 비용과 정지 시간을 늘리고, 늦은 교체는 MRR 변동과 품질 저하를 부를 수 있습니다. 적절한 교체 시점이 공정 안정성·생산성·경제성을 좌우합니다.</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="compare">
+        <div class="dlg-head"><h3 id="rep-title">결과 리포트</h3><div class="dlg-btns"><button type="button" class="btn small primary" id="rep-graph">그래프 보기</button><button type="button" class="btn small" id="compare-close">닫기</button></div></div>
+        <div class="seg rep-tabs" id="rep-tabs"><button type="button" data-tab="now" aria-pressed="true">이번 결과</button><button type="button" data-tab="runs" aria-pressed="false">전략 비교 · 도전 과제</button></div>
+        <div id="tab-now"><div id="report"></div></div>
+        <div id="tab-runs" hidden>
+        <h4>전략 비교 <span class="muted">행을 누르면 그 전략의 결과를 봅니다</span></h4>
+        <table class="runs"><thead><tr><th>전략</th><th>목표 안</th><th>측정</th><th title="교체·길들이기·측정으로 장비가 멈춘 시간">정지</th><th title="시간당 처리한 웨이퍼 수">장/h</th><th>점수</th></tr></thead><tbody id="runs"><tr><td colspan="6" class="muted">전략을 돌리면 여기에 쌓입니다.</td></tr></tbody></table>
+        <p class="muted small">점수 = 목표 안 1장 +10 · 측정 1회 −2 · 더미 웨이퍼 −1 · 장비 2분마다 −1 · 전력 5 kWh마다 −1 · 소모품 교체 비용은 수명에 나눠 매김(교육용 가정). 정지 시간·전력·시험 웨이퍼 수는 산업 자료 기준.</p>
+        <h4>도전 과제</h4>
+        <ul class="quests" id="quests"></ul>
+        </div>
+        <p class="foot muted">장비 상태(웨이퍼마다 달라지는 깎이는 속도)는 PHM 2016 CMP 실제 공장 기록(레시피 A456)으로 학습한 모델이 만듭니다. nm 값은 기록의 변화 비율을 환산한 값이고, 목표 범위 ±5%와 점수는 교육용 설정입니다. 슬러리·회전 속도는 기록에서 효과를 확인하지 못해 레시피 값으로 고정했습니다.</p>
+  </dialog>
+  <dialog id="card"><form method="dialog"><div id="card-body"></div><div class="card-actions" id="card-actions"></div></form></dialog>
+</body>
+</html>
