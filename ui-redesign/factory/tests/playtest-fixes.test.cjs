@@ -100,14 +100,14 @@ test('schedule v1 is unchanged for all original and recurring choice slots',()=>
 });
 
 // Exercise the game handlers with a synchronous, explicitly confirmed book.
-function lessonFlow(kind,{growthMode=true,index=0,completed=[]}={}){
+function lessonFlow(kind,{growthMode=true,index=0,completed=[],demo=false}={}){
   const source=fs.readFileSync(path.join(__dirname,'../game.js'),'utf8');
   const section=(from,to)=>source.slice(source.indexOf(from),source.indexOf(to,source.indexOf(from)));
   const handlers={},nodes={},opened=[],played=[];
   const $=id=>nodes[id]??={id,addEventListener(type,fn){handlers[id+':'+type]=fn;},focus(){}};
   let gate;
   const ctx={
-    $,growthMode,game:g,state:fresh(),controlDraft:null,runId:'first',view:'brief',input:g.settings(),
+    $,growthMode,demo,game:g,state:fresh(),controlDraft:null,runId:'first',view:'brief',input:g.settings(),
     stale:false,busy:false,measuring:false,accepted:false,openingRead:true,microgames:[kind],
     CMPConcepts:concepts,learning:concepts.restore({version:1,completed}),CMPThreeDays:base,
     businessDay:()=>({day:1,index}),draftOrder:()=>ctx.state,startingDuration:()=>120,
@@ -130,6 +130,16 @@ function lessonFlow(kind,{growthMode=true,index=0,completed=[]}={}){
   return {ctx,opened,played,accept:()=>fire('accept-order:click'),place:()=>ctx.routeWorkpiece('place'),
     edit:key=>fire('g-'+key+':pointerdown'),run:()=>fire('game-form:submit')};
 }
+
+test('demo: the first wafer still launches the game without awarding lesson credit',()=>{
+  const demo=lessonFlow('landing',{demo:true});
+  demo.accept();
+  demo.place();
+  demo.run();
+  assert.deepEqual(demo.opened,[]);
+  assert.deepEqual(demo.played,['landing']);
+  assert.equal(demo.ctx.learning.completed.length,0);
+});
 
 test('growth: acceptance, loading, drawn task and first measurement teach only their own topics',()=>{
   for(const id of ['landing','pressure','surface','condition','slurry','rotation','endpoint']){

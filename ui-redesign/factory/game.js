@@ -32,9 +32,23 @@
     else location.reload();
   });
   const workshopUrl = new URL(workshopLocation.href);
+  const demo = workshopUrl.searchParams.get('demo') === '1';
+  $('start-demo').addEventListener('click', () => {
+    const url = new URL(workshopLocation.href);
+    url.searchParams.delete('workshop');
+    url.searchParams.set('demo', '1');
+    url.hash = bundledWorkshop ? 'game' : '';
+    if (url.href === workshopLocation.href) workshopLocation.reload();
+    else workshopLocation.assign(url.href);
+  });
+  if (demo) {
+    $('start-demo').textContent = '시연 다시 시작';
+    $('settings-title').textContent = '2분 시연 · 진행 저장 안 함';
+  }
   const workshopId = workshopUrl.searchParams.get('workshop');
   function newWorkshopUrl() {
     const url = new URL(workshopLocation.href);
+    url.searchParams.delete('demo');
     url.searchParams.set('workshop', crypto.randomUUID());
     url.hash = bundledWorkshop ? 'game' : '';
     return url.href;
@@ -64,7 +78,7 @@
   // Grouped speech bubbles for the current visit, and settled sessions a returning customer remembers.
   let speechLines=null,recallCache={key:null,sessions:[]};
   // A page index resumes the first visit. A null index leaves the guide available on demand.
-  let firstLessonStep=0;
+  let firstLessonStep=demo?null:0;
   let prologueRead=false;
   const prologue=$('workshop-prologue');
   const comicPages=Array.from(prologue.querySelectorAll('.comic-sheet'));
@@ -101,7 +115,7 @@
     return recallCache.sessions;
   }
   try{
-    const saved=JSON.parse(localStorage.getItem(saveKey)||'null');
+    const saved=demo?null:JSON.parse(localStorage.getItem(saveKey)||'null');
     if([game.version,game.legacyVersion].includes(saved?.version)){
       isNewSave=false;best=story.restoreBest(saved.best);
       const restored=game.resume(saved.session);
@@ -183,7 +197,10 @@
     }
     catch{notice('브라우저 저장을 사용할 수 없습니다. 현재 탭에서는 진행되지만 닫으면 사라집니다.');return false;}
   }
-  function save(){return persist(campaignRecord());}
+  function save(){
+    // A rehearsal must never replace the workshop or its resume bookmark.
+    return demo || persist(campaignRecord());
+  }
   function dispatch(event){
     if(stale)throw new Error('다른 탭의 최신 진행을 불러오려면 새로고침해주세요.');
     if(businessDay().final)throw new Error('영업을 마쳤어요. 작업 일지를 확인해주세요.');
@@ -235,7 +252,7 @@
   function ledger(host,rows){host.replaceChildren();for(const [label,value] of rows){const term=document.createElement('dt'),amount=document.createElement('dd');term.textContent=label;amount.textContent=value;host.append(term,amount);}}
   function renderAccount(){
     const shift=businessDay(),day=campaign.dailySummary(growth,shift.day+course.offset/3);
-    $('daily-shift').textContent=growthMode?`${shift.day}일차 · ${shift.slot}/3`:`영업 ${shift.day}/3일 · ${shift.slot}/3`;
+    $('daily-shift').textContent=demo?'시연 · 공방 저장 안 함':growthMode?`${shift.day}일차 · ${shift.slot}/3`:`영업 ${shift.day}/3일 · ${shift.slot}/3`;
     $('course-status').textContent=`${shift.day}일차 · ${courseDay(shift.day).title}\n${courseDay(shift.day).focus}\n개념 ${learning.completed.length}/${CMPConcepts.ids.length} · 적용 확인 ${course.answers.length}/${courseModel.questions.length}`;
     $('daily-balance').textContent=`${cashBalance()} P`;
     $('request-support').hidden=accepted||view!=='brief'||!campaign.canSupport(growth,runId);
@@ -531,6 +548,11 @@
     if(view==='brief'){
       // Greeting and small talk → the job → the request in numbers → extra goal and why → a tip from experience.
       speechLines=dialogue.briefing(state,{history:recallSessions(),seed:runId,day:businessDay().day}).lines;
+      if(demo && !completed.length){
+        const {target,tolerance}=game.orderSpec(state);
+        speechLines=[`첫 장부터 ${target} nm만큼 연마해 주세요. 오차는 ±${tolerance}%까지 괜찮아요.`,
+          '헤드를 안착시킨 뒤 첫 장을 측정해 주세요. 예상과 얼마나 다른지 궁금해요.'];
+      }
       speechText=speechLines.join(' ');
     }
     renderGrowthChoice();
@@ -802,6 +824,12 @@
         }
       }
     }
+    if(demo && view==='setup' && !busy && !state.rows.length && $('duration').validity.valid && $('game-error').hidden){
+      const seconds=game.recommendation(state,input);
+      copy=$('duration').valueAsNumber===seconds
+        ? '헤드 안착 · 바늘이 초록 띠에 오면 감속하세요'
+        : `연마 시간을 ${seconds}초로 맞춰 예상 제거량을 확인하세요`;
+    }
     $('bench-cue').textContent=copy;
     $('bench-cue').hidden=!copy;
     watchRoute(area?.querySelector('[data-pickup]')??null,area?.querySelector('[data-drop="'+destination+'"]')??null);
@@ -841,7 +869,11 @@
     $('first-wafer-setting').textContent = `첫 장 · ${first.duration}초`;
     $('first-wafer-estimate').textContent = format(first.estimatedRemoval,readingDigits(first.estimatedRemoval)) + ' nm';
     $('first-wafer-measurement').textContent = removalText(first) + ' nm';
-    $('first-wafer-instruction').textContent = onMeter ? CMPGuidance.firstComparison(first) : '';
+    const comparison = CMPGuidance.firstComparison(first);
+    $('first-wafer-instruction').textContent = onMeter ? comparison : '';
+    if(demo && onMeter){
+      $('first-wafer-instruction').textContent = `${comparison} · 이 측정값으로 다음 장의 연마 시간을 보정해요.`;
+    }
   }
   function workbenchActivity(){
     if(!accepted || busy || measuring || stale)return null;
@@ -881,6 +913,8 @@
   function learnBefore(ids,trigger,action,step){
     if(stale||busy||measuring)return true;
     const session=state,station=view,visit=runId;
+    // Keep the handbook available without crediting skipped quizzes.
+    if(demo){action();return false;}
     const topics=growthMode?CMPConcepts.missing(learning,ids):ids;
     return handbook.require(topics,trigger,()=>{
       if(stale||busy||measuring||state!==session||view!==station||runId!==visit)return;
@@ -894,7 +928,7 @@
     for(const control of [$('g-'+key),$('g-'+key+'-slider')]){
       for(const type of ['pointerdown','keydown','input'])control.addEventListener(type,event=>{
         if(type==='keydown'&&['Tab','Shift','Escape'].includes(event.key))return;
-        if(learning.completed.includes('overview')&&learning.completed.includes(concept))return;
+        if(demo||(learning.completed.includes('overview')&&learning.completed.includes(concept)))return;
         if(type==='input'){control.value=input[key];}
         event.preventDefault();event.stopImmediatePropagation();
         learnBefore(['overview',concept],control,()=>control.focus({preventScroll:true}),{next:'조건 조절'});
@@ -1522,7 +1556,7 @@
   function routeWorkpiece(destination,wafer) {
     if (stale || busy || measuring) return;
     const lesson=destination==='place'&&view==='feed'?'landing':destination==='measure'&&['feed','setup','result'].includes(view)?'measure':null;
-    if(lesson&&CMPConcepts.missing(learning,['overview',lesson]).length){
+    if(!demo&&lesson&&CMPConcepts.missing(learning,['overview',lesson]).length){
       const step=lesson==='landing'?{next:'패드에 올리기',placement:true}:
         {next:wafer!==undefined&&game.storedRows(state).some(row=>row.number===wafer&&row.measured)?
           '측정값 보기':`측정 −${game.orderSpec(state).measureCost} P`};
@@ -1700,7 +1734,7 @@
   document.querySelectorAll('[data-scene-view]').forEach(b=>b.addEventListener('click',()=>scene?.setView(b.dataset.sceneView)));$('scene-cutaway').addEventListener('change',()=>scene?.setCutaway($('scene-cutaway').checked));$('scene-transparent').addEventListener('change',()=>scene?.setTransparent($('scene-transparent').checked));$('scene-zoom-in').addEventListener('click',()=>scene?.zoom(.85));$('scene-zoom-out').addEventListener('click',()=>scene?.zoom(1.15));
   document.addEventListener('visibilitychange',()=>{if(document.hidden)shop.ready();if(document.hidden&&(busy||measuring))finishVisual();if(document.hidden&&view==='inspection')finishInspection();});motion.addEventListener('change',()=>{if(motion.matches)shop.ready();if(motion.matches&&(busy||measuring))finishVisual();if(motion.matches&&view==='inspection')finishInspection();});window.addEventListener('pagehide',e=>{if(preRinse)preRinse.open=()=>{};closeWorkActivities();if(busy||measuring)finishVisual();shop.destroy();clearTimeout(inspectionTimer);inspectionTimer=null;if(!e.persisted)scene?.dispose();});window.addEventListener('pageshow',e=>{if(e.persisted){shop.ready();if(pendingOperation&&!stale)operationUI.restore(pendingOperation);if(view==='inspection')scheduleInspection();}});
   // A second tab must never silently overwrite a more recent campaign.
-  window.addEventListener('storage',e=>{if(e.key===saveKey){transfers.reset();stale=true;handbook.cancel();courseView.cancel();closeWorkActivities();if(prologue.open)prologue.close();if($('game-help').open)$('game-help').close();clearTimeout(inspectionTimer);inspectionTimer=null;if(busy||measuring)finishVisual();notice('다른 탭에서 게임이 변경되었습니다. 이 탭을 새로고침해 최신 진행을 불러오세요.');document.querySelectorAll('#factory-main button,#factory-main input').forEach(el=>el.disabled=true);upgradeUI?.render();}});
+  window.addEventListener('storage',e=>{if(!demo&&e.key===saveKey){transfers.reset();stale=true;handbook.cancel();courseView.cancel();closeWorkActivities();if(prologue.open)prologue.close();if($('game-help').open)$('game-help').close();clearTimeout(inspectionTimer);inspectionTimer=null;if(busy||measuring)finishVisual();notice('다른 탭에서 게임이 변경되었습니다. 이 탭을 새로고침해 최신 진행을 불러오세요.');document.querySelectorAll('#factory-main button,#factory-main input').forEach(el=>el.disabled=true);upgradeUI?.render();}});
   $('toggle-focus').addEventListener('click',()=>{focusMode=!focusMode;render();$('toggle-focus').focus({preventScroll:true});});
   $('return-blank').addEventListener('click',()=>{if(view==='setup'&&!busy&&!stale){setView('feed');save();}});
   $('request-support').addEventListener('click',()=>{if(stale||accepted||view!=='brief')return;try{growth=campaign.support(growth,runId);state=draftOrder(state.order);save();render();}catch(error){notice(error.message);}});
@@ -1758,6 +1792,10 @@
     controlDraft={runId,...plan};input=plan.input;$('endpoint-enabled').checked=plan.endpointEnabled;
   }
   if(growthMode)microgames=CMPGrowthCourse.deck(state,microgames);
+  if(demo){
+    // Move one timing game to the front without losing the other six cards.
+    microgames=['landing', ...microgames.filter(kind=>kind!=='landing')];
+  }
   save();
   const installation=CMPInstallationView.create({getAppearance:workshopAppearance,isAccepted:()=>accepted,onClose:openClosingShop});
   upgradeUI=CMPUpgradeView.create({onPurchase:installation.show,onPreview:()=>installation.show(),onDone:startNextDay,getGrowth:()=>growth,getAppearance:workshopAppearance,getEquipment:()=>game.equipment(state),commit:commitUpgrade,isStale:()=>stale,isAccepted:()=>accepted});
