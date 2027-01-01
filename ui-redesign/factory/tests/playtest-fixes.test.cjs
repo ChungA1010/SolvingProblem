@@ -107,10 +107,10 @@ function lessonFlow(kind,{growthMode=true,index=0,completed=[],demo=false}={}){
   const $=id=>nodes[id]??={id,addEventListener(type,fn){handlers[id+':'+type]=fn;},focus(){}};
   let gate;
   const ctx={
-    $,growthMode,demo,game:g,state:fresh(),controlDraft:null,runId:'first',view:'brief',input:g.settings(),
+    $,growthMode,demo,completed:[],game:g,state:fresh(),controlDraft:null,runId:'first',view:'brief',input:g.settings(),
     stale:false,busy:false,measuring:false,accepted:false,openingRead:true,microgames:[kind],
     CMPConcepts:concepts,learning:concepts.restore({version:1,completed}),CMPThreeDays:base,
-    businessDay:()=>({day:1,index}),draftOrder:()=>ctx.state,startingDuration:()=>120,
+    businessDay:()=>({day:1,index}),draftOrder:()=>ctx.state,
     setView(next){ctx.view=next;},save(){},fillSettings(){},readSettings:()=>ctx.input,
     document:{querySelector:()=>null},validate:()=>true,
     CMPArcade:{setLearningGate(fn){gate=fn;},play(id,options){gate(id,options.opener,()=>played.push(id));}},
@@ -122,6 +122,7 @@ function lessonFlow(kind,{growthMode=true,index=0,completed=[],demo=false}={}){
     }}
   };
   vm.runInNewContext([
+    section('  function isSecondWaferAfterMeasurement(', '  function renderFirstWaferReading('),
     section('  function learnBefore(', '  for(const trigger of document.querySelectorAll'),
     section('  function acceptOrder(', "  $('duration').addEventListener"),
     section('  function routeWorkpiece(', '  const rackPickups=')
@@ -134,6 +135,11 @@ function lessonFlow(kind,{growthMode=true,index=0,completed=[],demo=false}={}){
 test('demo: the first wafer still launches the game without awarding lesson credit',()=>{
   const demo=lessonFlow('landing',{demo:true});
   demo.accept();
+  const {state,input,$}=demo.ctx;
+  assert.deepEqual(input,g.settings());
+  const seconds=$('duration').value;
+  assert.equal(seconds,g.recommendation(state,input));
+  assert.equal(g.quality(g.estimate(state,input)*seconds/60,g.orderSpec(state)),'good');
   demo.place();
   demo.run();
   assert.deepEqual(demo.opened,[]);

@@ -824,7 +824,7 @@
         }
       }
     }
-    if(demo && view==='setup' && !busy && !state.rows.length && $('duration').validity.valid && $('game-error').hidden){
+    if(demo && !completed.length && view==='setup' && !busy && !state.rows.length && $('duration').validity.valid && $('game-error').hidden){
       const seconds=game.recommendation(state,input);
       copy=$('duration').valueAsNumber===seconds
         ? '헤드 안착 · 바늘이 초록 띠에 오면 감속하세요'
@@ -850,6 +850,7 @@
     return state.order === 0 && state.rows.length === 1 && state.rows[0].measured;
   }
   function startingDuration(){
+    if(demo && !completed.length)return game.recommendation(state,input);
     if(game.manualTuning(state))return game.controlPlan(state,controlDraft?.runId===runId?controlDraft:null).duration;
     return isSecondWaferAfterMeasurement() ? state.rows[0].duration : game.recommendation(state,input);
   }
@@ -872,7 +873,7 @@
     const comparison = CMPGuidance.firstComparison(first);
     $('first-wafer-instruction').textContent = onMeter ? comparison : '';
     if(demo && onMeter){
-      $('first-wafer-instruction').textContent = `${comparison} · 이 측정값으로 다음 장의 연마 시간을 보정해요.`;
+      $('first-wafer-instruction').textContent = `${comparison} · 이 측정값으로 다음 장의 권장 시간을 계산해요.`;
     }
   }
   function workbenchActivity(){
@@ -1389,7 +1390,13 @@
     if(stale||accepted||!openingRead||view!=='brief')return;
     state=draftOrder(state.order);
     controlDraft=null;
-    if(game.manualTuning(state)){input=game.openingControls(state).input;fillSettings();}
+    if(demo && !completed.length){
+      input=game.settings();
+      fillSettings();
+    }else if(game.manualTuning(state)){
+      input=game.openingControls(state).input;
+      fillSettings();
+    }
     accepted=true;
     $('duration').value=startingDuration();
     $('duration-slider').value=$('duration').value;
